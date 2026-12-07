@@ -348,6 +348,25 @@ mvn clean package -DskipTests
    Or run the packaged apps after `mvn install -DskipTests`: `java -jar services/<service>/target/quarkus-app/quarkus-run.jar`.
    Build with JDK 21–23; Quarkus 3.15 does not support JDK 25 (Byte Buddy error at build time).
 
+### Run the whole backend in Docker
+
+Everything (infrastructure plus the five services) can run in containers. Only Docker is needed; Java and Maven run inside the image build.
+
+```bash
+docker compose --profile app up -d --build
+```
+
+- The services are in the `app` profile. Plain `docker compose up -d` still starts only the infrastructure, for running the services from your IDE as above.
+- Images are built from [`docker/service.Dockerfile`](docker/service.Dockerfile): one Maven build of the whole repo is shared by the five images (`logistics/<service>:local`), then each image gets one service on a JRE 21 base. The first build downloads Maven dependencies; later builds reuse a cache.
+- Only the API gateway is published, on `http://localhost:8080` (change it with `GATEWAY_PORT`). The desktop and mobile clients use it as their server URL. The services reach each other, Postgres, Kafka (`kafka:29092`), Redis and Mailpit over the `logistics-network`.
+- Each service waits for its dependencies and reports healthy through `/q/health/ready`; the gateway starts last.
+
+```bash
+docker compose --profile app ps          # health of every container
+docker compose --profile app logs -f api-gateway order-service
+docker compose --profile app down        # stop everything, keep data
+```
+
 ### Demo data
 
 With the stack running, seed demo data through the gateway (safe to re-run):
@@ -3956,6 +3975,7 @@ Demo accounts: `customer / Customer@123`, `driver / Driver@123` (plus `driver2`,
 | **PB-064** | Tài xế đứng yên vẫn giữ vị trí mới: app gửi lại vị trí gần nhất mỗi phút khi không di chuyển (GPS chỉ báo khi đi quá 15 m), tránh bị coi là vị trí cũ sau 30 phút, bị trừ điểm khi gán đơn và hiện cảnh báo trên bản đồ của khách | ✅ Completed |
 | **PB-065** | Trạng thái đơn `PICKED_UP`: khi tài xế xác nhận lấy hàng, đơn chuyển `ASSIGNED → PICKED_UP` (trước đây chỉ ghi lịch sử, khách vẫn thấy "Driver assigned"); vẫn theo dõi được tài xế, được đếm trong thống kê vận hành, có bộ lọc trên app mobile và desktop | ✅ Completed |
 | **PB-066** | Gán và gán lại thủ công tuân theo giới hạn 3 đơn đang hoạt động của tài xế (giống tự động gán): API trả `409 Conflict` kèm tên tài xế và số đơn hiện có, đơn giữ nguyên trạng thái; app desktop hiển thị lý do trong hộp thoại gán | ✅ Completed |
+| **PB-067** | Chạy toàn bộ backend bằng Docker: một Dockerfile chung (`docker/service.Dockerfile`, build Maven một lần cho cả 5 image, chạy trên JRE 21), 5 service trong `docker-compose.yml` profile `app` với healthcheck và thứ tự khởi động; chỉ mở API gateway ở cổng 8080 | ✅ Completed |
 
 
 

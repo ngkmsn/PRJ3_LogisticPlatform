@@ -1,0 +1,13 @@
+# Only the Maven modules are needed to build the backend images.
+.git
+.github
+.claude
+docs
+mobile
+fe_dispatcher
+scripts
+**/target
+**/node_modules
+**/.idea
+**/*.iml
+**/.DS_Store
