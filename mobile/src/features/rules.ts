@@ -43,7 +43,7 @@ export interface OrderFormFields {
 
 export type OrderFormResult = { ok: true; body: CreateOrderBody } | { ok: false; error: string }
 
-const REQUIRED: Array<[keyof OrderFormFields, string]> = [
+const REQUIRED: [keyof OrderFormFields, string][] = [
   ['recipientName', 'Recipient name'],
   ['recipientPhone', 'Phone number'],
   ['deliveryAddress', 'Delivery address'],

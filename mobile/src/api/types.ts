@@ -63,7 +63,7 @@ export interface CreateOrderBody {
   recipientPhone: string
   deliveryAddress: string
   notes?: string
-  items: Array<{ productName: string; quantity: number; unitPrice: number }>
+  items: { productName: string; quantity: number; unitPrice: number }[]
 }
 
 export interface OrderTrackingDto {
