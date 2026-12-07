@@ -53,6 +53,18 @@ public class GlobalExceptionHandler {
     }
 
     @Provider
+    public static class DriverAtCapacityMapper implements ExceptionMapper<DriverAtCapacityException> {
+        @Override
+        public Response toResponse(DriverAtCapacityException exception) {
+            log.warn("Driver at capacity: {}", exception.getMessage());
+            return Response.status(Response.Status.CONFLICT)
+                    .type(MediaType.APPLICATION_JSON)
+                    .entity(ApiResponse.error(exception.getMessage()))
+                    .build();
+        }
+    }
+
+    @Provider
     public static class DuplicateAssignmentMapper implements ExceptionMapper<DuplicateAssignmentException> {
         @Override
         public Response toResponse(DuplicateAssignmentException exception) {
