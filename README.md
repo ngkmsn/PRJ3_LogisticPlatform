@@ -3955,6 +3955,7 @@ Demo accounts: `customer / Customer@123`, `driver / Driver@123` (plus `driver2`,
 | **PB-063** | Tự động thử gán lại đơn `UNASSIGNED`: tác vụ định kỳ (mặc định 30 giây, 20 đơn/lần, ưu tiên đơn chờ lâu nhất) chạy lại bộ lọc và chấm điểm tài xế, phát `DRIVER_ASSIGNED` khi gán được; cấu hình `logistics.assignment.retry.*` | ✅ Completed |
 | **PB-064** | Tài xế đứng yên vẫn giữ vị trí mới: app gửi lại vị trí gần nhất mỗi phút khi không di chuyển (GPS chỉ báo khi đi quá 15 m), tránh bị coi là vị trí cũ sau 30 phút, bị trừ điểm khi gán đơn và hiện cảnh báo trên bản đồ của khách | ✅ Completed |
 | **PB-065** | Trạng thái đơn `PICKED_UP`: khi tài xế xác nhận lấy hàng, đơn chuyển `ASSIGNED → PICKED_UP` (trước đây chỉ ghi lịch sử, khách vẫn thấy "Driver assigned"); vẫn theo dõi được tài xế, được đếm trong thống kê vận hành, có bộ lọc trên app mobile và desktop | ✅ Completed |
+| **PB-066** | Gán và gán lại thủ công tuân theo giới hạn 3 đơn đang hoạt động của tài xế (giống tự động gán): API trả `409 Conflict` kèm tên tài xế và số đơn hiện có, đơn giữ nguyên trạng thái; app desktop hiển thị lý do trong hộp thoại gán | ✅ Completed |
 
 
 

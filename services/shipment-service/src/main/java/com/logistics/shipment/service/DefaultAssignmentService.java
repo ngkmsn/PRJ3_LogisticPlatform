@@ -24,6 +24,7 @@ import com.logistics.shipment.entity.AssignmentHistory;
 import com.logistics.shipment.exception.AccessDeniedException;
 import com.logistics.shipment.exception.AssignmentNotFoundException;
 import com.logistics.shipment.exception.BadCredentialsException;
+import com.logistics.shipment.exception.DriverAtCapacityException;
 import com.logistics.shipment.exception.DuplicateAssignmentException;
 import com.logistics.shipment.model.AssignmentActionType;
 import com.logistics.shipment.model.AssignmentStatus;
@@ -439,6 +440,19 @@ public class DefaultAssignmentService implements AssignmentService {
         }
     }
 
+    /**
+     * Operators follow the same hard workload limit as auto-assignment: a driver who already carries
+     * that many assigned, picked-up or in-transit orders cannot be given another one by hand.
+     */
+    private void ensureDriverHasCapacity(String driverId, EligibleDriver driver) {
+        int limit = driver != null ? resolveCandidateHardLimit(driver) : (defaultHardLimit > 0 ? defaultHardLimit : 3);
+        long active = assignmentRepository.countActiveAssignmentsByDriverId(driverId);
+        if (active >= limit) {
+            log.warn("Rejected operator assignment to driver '{}': {} active orders, limit {}", driverId, active, limit);
+            throw new DriverAtCapacityException(driverId, driver != null ? driver.getFullName() : null, active, limit);
+        }
+    }
+
     private int resolveCandidateHardLimit(EligibleDriver driver) {
         if (driver.getMetadata() != null) {
             Object customLimit = driver.getMetadata().get("hardLimit");
@@ -578,12 +592,15 @@ public class DefaultAssignmentService implements AssignmentService {
         }
 
         // 3. Validate Driver via DriverClient
+        EligibleDriver targetDriver = null;
         if (driverClient != null) {
             Optional<EligibleDriver> driverOpt = driverClient.findDriverById(targetDriverId);
             if (driverOpt.isEmpty()) {
                 throw new IllegalArgumentException("Driver '" + targetDriverId + "' does not exist or is not available for manual assignment");
             }
+            targetDriver = driverOpt.get();
         }
+        ensureDriverHasCapacity(targetDriverId, targetDriver);
 
         // 4. Update Assignment
         Instant now = Instant.now();
@@ -654,12 +671,15 @@ public class DefaultAssignmentService implements AssignmentService {
         }
 
         // 4. Validate new Driver via DriverClient
+        EligibleDriver newDriver = null;
         if (driverClient != null) {
             Optional<EligibleDriver> driverOpt = driverClient.findDriverById(newDriverId);
             if (driverOpt.isEmpty()) {
                 throw new IllegalArgumentException("Driver '" + newDriverId + "' does not exist or is not available for assignment");
             }
+            newDriver = driverOpt.get();
         }
+        ensureDriverHasCapacity(newDriverId, newDriver);
 
         // 5. Transactional update of Assignment
         Instant now = Instant.now();
