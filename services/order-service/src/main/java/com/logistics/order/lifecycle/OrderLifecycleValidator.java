@@ -41,8 +41,16 @@ public class OrderLifecycleValidator {
                 OrderStatus.CANCELLED
         )));
 
-        // ASSIGNED -> IN_TRANSIT, CONFIRMED (unassign / re-dispatch), CANCELLED
+        // ASSIGNED -> PICKED_UP, IN_TRANSIT (pickup step not reported), CONFIRMED (unassign / re-dispatch), CANCELLED
         map.put(OrderStatus.ASSIGNED, Collections.unmodifiableSet(EnumSet.of(
+                OrderStatus.PICKED_UP,
+                OrderStatus.IN_TRANSIT,
+                OrderStatus.CONFIRMED,
+                OrderStatus.CANCELLED
+        )));
+
+        // PICKED_UP -> IN_TRANSIT, CONFIRMED (delivery failed, re-dispatch), CANCELLED
+        map.put(OrderStatus.PICKED_UP, Collections.unmodifiableSet(EnumSet.of(
                 OrderStatus.IN_TRANSIT,
                 OrderStatus.CONFIRMED,
                 OrderStatus.CANCELLED

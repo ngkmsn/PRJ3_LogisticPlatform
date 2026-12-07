@@ -75,6 +75,30 @@ class CustomerOrderTrackingControllerTest {
     }
 
     @Test
+    @DisplayName("GET /orders/{id}/tracking returns 200 OK once the driver has picked the parcel up")
+    void getOrderTracking_pickedUp_success() {
+        String orderId = "ord-ctrl-trk-pk";
+        createOrder(orderId, customerAId, OrderStatus.PICKED_UP);
+
+        OrderTrackingDto mockDto = new OrderTrackingDto(
+                orderId, "ORD-" + orderId, customerAId, "PICKED_UP", "PICKED_UP", "drv-555",
+                10.776889, 106.700806, Instant.now(), true, false
+        );
+        when(trackingServiceClient.getOrderTracking(anyString(), anyString(), anyBoolean()))
+                .thenReturn(mockDto);
+
+        given()
+                .header("Authorization", customerAToken)
+                .contentType(ContentType.JSON)
+                .when()
+                .get("/orders/" + orderId + "/tracking")
+                .then()
+                .statusCode(200)
+                .body("success", equalTo(true))
+                .body("data.orderId", equalTo(orderId));
+    }
+
+    @Test
     @DisplayName("GET /orders/{id}/tracking returns 200 OK when customer tracks their active order")
     void getOrderTracking_success() {
         String orderId = "ord-ctrl-trk-01";

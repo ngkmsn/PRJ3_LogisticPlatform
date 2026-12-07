@@ -29,6 +29,7 @@ describe('customer order rules', () => {
 
   it('allows tracking while a driver has the order', () => {
     expect(canTrack('ASSIGNED')).toBe(true)
+    expect(canTrack('PICKED_UP')).toBe(true)
     expect(canTrack('IN_TRANSIT')).toBe(true)
     expect(canTrack('PENDING')).toBe(false)
     expect(canTrack('DELIVERED')).toBe(false)

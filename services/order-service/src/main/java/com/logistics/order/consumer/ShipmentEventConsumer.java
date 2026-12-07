@@ -12,7 +12,7 @@ import org.slf4j.LoggerFactory;
 
 /**
  * Consumes delivery events from shipment-service (topic logistics.shipment.events) and mirrors
- * the delivery progress onto the order status, so the customer sees ASSIGNED / IN_TRANSIT / DELIVERED.
+ * the delivery progress onto the order status, so the customer sees ASSIGNED / PICKED_UP / IN_TRANSIT / DELIVERED.
  *
  * Events are never re-thrown: a malformed or unknown event is logged and skipped so it cannot block
  * the partition. Duplicate deliveries are harmless because {@link OrderService#applyShipmentEvent}

@@ -42,15 +42,15 @@ class ShipmentEventConsumerTest {
     }
 
     @Test
-    @DisplayName("Full delivery flow moves order PENDING -> ASSIGNED -> IN_TRANSIT -> DELIVERED")
+    @DisplayName("Full delivery flow moves order PENDING -> ASSIGNED -> PICKED_UP -> IN_TRANSIT -> DELIVERED")
     void fullDeliveryFlow_syncsOrderStatus() {
         String orderId = createOrder(OrderStatus.PENDING);
 
         assertThat(consumer.process(event("DRIVER_ASSIGNED", orderId))).isTrue();
         assertThat(statusOf(orderId)).isEqualTo(OrderStatus.ASSIGNED);
 
-        assertThat(consumer.process(event("ORDER_PICKED_UP", orderId))).isFalse();
-        assertThat(statusOf(orderId)).isEqualTo(OrderStatus.ASSIGNED);
+        assertThat(consumer.process(event("ORDER_PICKED_UP", orderId))).isTrue();
+        assertThat(statusOf(orderId)).isEqualTo(OrderStatus.PICKED_UP);
 
         assertThat(consumer.process(event("ORDER_IN_TRANSIT", orderId))).isTrue();
         assertThat(statusOf(orderId)).isEqualTo(OrderStatus.IN_TRANSIT);
