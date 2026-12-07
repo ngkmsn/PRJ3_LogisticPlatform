@@ -115,8 +115,10 @@ public class DriverOrderDto {
             return null;
         }
 
-        // Default pickup hub if not explicitly configured on assignment
-        String defaultPickupLocation = "123 Lê Duẩn, Quận 1, TP.HCM";
+        // Pickup point stored on the assignment; older rows fall back to the default hub label.
+        String defaultPickupLocation = assignment.getPickupAddress() != null
+                ? assignment.getPickupAddress()
+                : "Số 1 Tràng Tiền, Hoàn Kiếm, Hà Nội";
 
         return new DriverOrderDto(
                 assignment.getId(),

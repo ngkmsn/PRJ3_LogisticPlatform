@@ -49,6 +49,9 @@ public class OsrmMapProviderClient implements MapProviderClient {
     @Inject
     MockMapProviderClient mockFallbackClient;
 
+    @Inject
+    NominatimGeocoder nominatimGeocoder;
+
     private HttpClient httpClient;
 
     public OsrmMapProviderClient() {
@@ -144,8 +147,12 @@ public class OsrmMapProviderClient implements MapProviderClient {
 
     @Override
     public GeocodeResponse geocode(String address) throws MapException {
-        // Fall back to built-in geocoding lookup
-        return mockFallbackClient.geocode(address);
+        // OSRM only routes; addresses are resolved by OpenStreetMap Nominatim. A miss or an error
+        // propagates so DefaultMapService can fall back to the approximate mock lookup.
+        if (nominatimGeocoder == null) {
+            return mockFallbackClient.geocode(address);
+        }
+        return nominatimGeocoder.geocode(address);
     }
 
     @Override

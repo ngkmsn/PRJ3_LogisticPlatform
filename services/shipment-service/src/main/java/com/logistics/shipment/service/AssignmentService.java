@@ -55,6 +55,13 @@ public interface AssignmentService {
     Assignment autoAssignOrder(String orderId, AssignmentCriteria criteria);
 
     /**
+     * Assignment criteria for an existing assignment: its pickup point (address and coordinates,
+     * so driver distance is real) and its delivery address. Used by the first auto-assignment
+     * and by every retry, so both rank drivers the same way.
+     */
+    AssignmentCriteria criteriaFor(Assignment assignment);
+
+    /**
      * Overload helper to automatically execute auto-assignment directly from an {@link OrderCreatedPayload}.
      *
      * @param payload order created payload

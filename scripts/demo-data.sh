@@ -2,7 +2,7 @@
 # Seeds demo data through the public API gateway (no direct database access).
 #
 #   - driver2 / driver3 (role DRIVER, password Driver@123) with driver profiles
-#   - GPS positions around Ho Chi Minh City for driver, driver2, driver3
+#   - GPS positions around Hanoi for driver, driver2, driver3
 #   - customer orders covering ASSIGNED, IN_TRANSIT, DELIVERED, FAILED and UNASSIGNED
 #     (the UNASSIGNED one is picked up by the auto-assignment retry within about 30s)
 #
@@ -140,15 +140,15 @@ echo "Finishing open orders from earlier runs..."
 drain_driver "$TOKEN_driver"; drain_driver "$TOKEN_driver2"; drain_driver "$TOKEN_driver3"
 
 echo "Drivers available + GPS..."
-set_availability "$TOKEN_driver" AVAILABLE;  post_gps "$TOKEN_driver"  10.7769 106.7009
-set_availability "$TOKEN_driver2" AVAILABLE; post_gps "$TOKEN_driver2" 10.7626 106.6602
-set_availability "$TOKEN_driver3" AVAILABLE; post_gps "$TOKEN_driver3" 10.8016 106.7147
+set_availability "$TOKEN_driver" AVAILABLE;  post_gps "$TOKEN_driver"  21.0285 105.8542
+set_availability "$TOKEN_driver2" AVAILABLE; post_gps "$TOKEN_driver2" 21.0350 105.8300
+set_availability "$TOKEN_driver3" AVAILABLE; post_gps "$TOKEN_driver3" 21.0330 105.7950
 
 echo "Orders..."
-create_order "Nguyen Van An" "12 Nguyen Hue, Quan 1" "Ao thun" 150000 O_ASSIGNED
-create_order "Pham Thi Binh" "45 Vo Van Tan, Quan 3" "Giay the thao" 890000 O_TRANSIT
-create_order "Hoang Minh Chau" "88 Dien Bien Phu, Binh Thanh" "Tai nghe" 1250000 O_DELIVERED
-create_order "Do Quoc Dung" "7 Le Van Sy, Phu Nhuan" "Sach" 210000 O_FAILED
+create_order "Nguyen Van An" "12 Hàng Bài, Hoàn Kiếm" "Ao thun" 150000 O_ASSIGNED
+create_order "Pham Thi Binh" "45 Kim Mã, Ba Đình" "Giay the thao" 890000 O_TRANSIT
+create_order "Hoang Minh Chau" "88 Xuân Thủy, Cầu Giấy" "Tai nghe" 1250000 O_DELIVERED
+create_order "Do Quoc Dung" "50 Láng Hạ, Đống Đa" "Sach" 210000 O_FAILED
 
 assigned_driver_token "$O_TRANSIT"
 driver_action "$T" "$O_TRANSIT" pickup;  driver_action "$T" "$O_TRANSIT" start-transit
@@ -165,7 +165,7 @@ assigned_driver_token "$O_ASSIGNED"
 
 echo "Unassigned order (all drivers briefly off duty; shipment-service retries it every 30s once they are back)..."
 for tok in "$TOKEN_driver" "$TOKEN_driver2" "$TOKEN_driver3"; do set_availability "$tok" UNAVAILABLE; done
-create_order "Vu Thi Em" "200 Cach Mang Thang 8, Quan 10" "Noi com dien" 990000 O_UNASSIGNED
+create_order "Vu Thi Em" "200 Nguyễn Trãi, Thanh Xuân" "Noi com dien" 990000 O_UNASSIGNED
 sleep 4
 for tok in "$TOKEN_driver" "$TOKEN_driver2" "$TOKEN_driver3"; do set_availability "$tok" AVAILABLE; done
 
