@@ -4,8 +4,10 @@
 #   - driver2 / driver3 (role DRIVER, password Driver@123) with driver profiles
 #   - GPS positions around Ho Chi Minh City for driver, driver2, driver3
 #   - customer orders covering ASSIGNED, IN_TRANSIT, DELIVERED, FAILED and UNASSIGNED
+#     (the UNASSIGNED one is picked up by the auto-assignment retry within about 30s)
 #
 # Safe to run repeatedly: existing users are reused, new orders are added each run.
+# For a clean slate (old orders removed first) use: bash scripts/reset-demo.sh --yes
 # Usage: bash scripts/demo-data.sh            (GATEWAY defaults to http://localhost:8080)
 set -euo pipefail
 
@@ -161,7 +163,7 @@ driver_action "$T" "$O_FAILED" fail '{"failureReason":"CUSTOMER_UNAVAILABLE","no
 
 assigned_driver_token "$O_ASSIGNED"
 
-echo "Unassigned order (all drivers temporarily unavailable)..."
+echo "Unassigned order (all drivers briefly off duty; shipment-service retries it every 30s once they are back)..."
 for tok in "$TOKEN_driver" "$TOKEN_driver2" "$TOKEN_driver3"; do set_availability "$tok" UNAVAILABLE; done
 create_order "Vu Thi Em" "200 Cach Mang Thang 8, Quan 10" "Noi com dien" 990000 O_UNASSIGNED
 sleep 4
