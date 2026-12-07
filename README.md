@@ -360,6 +360,8 @@ docker compose --profile app up -d --build
 - Images are built from [`docker/service.Dockerfile`](docker/service.Dockerfile): one Maven build of the whole repo is shared by the five images (`logistics/<service>:local`), then each image gets one service on a JRE 21 base. The first build downloads Maven dependencies; later builds reuse a cache.
 - Only the API gateway is published, on `http://localhost:8080` (change it with `GATEWAY_PORT`). The desktop and mobile clients use it as their server URL. The services reach each other, Postgres, Kafka (`kafka:29092`), Redis and Mailpit over the `logistics-network`.
 - Each service waits for its dependencies and reports healthy through `/q/health/ready`; the gateway starts last.
+- Memory is capped so the stack fits an 8 GB machine: 600 MB per service with a 60% Java heap (`SERVICE_MEM_LIMIT`), Kafka 900 MB with a 512 MB heap (`KAFKA_MEM_LIMIT`, `KAFKA_HEAP_OPTS`), Kafka UI 320 MB. A cold start takes about 3 minutes on a laptop, mostly CPU while six JVMs boot.
+- CI builds the images, starts the stack with `--wait` and logs in through the gateway on every pull request.
 
 ```bash
 docker compose --profile app ps          # health of every container
@@ -376,6 +378,14 @@ bash scripts/demo-data.sh
 ```
 
 It creates drivers `driver2` / `driver3` (password `Driver@123`) with profiles, posts GPS positions around Ho Chi Minh City, and creates customer orders that end up assigned, in transit, delivered, failed and unassigned. Open orders left by earlier runs are delivered first so driver workload limits never block new assignments.
+
+To start over with a tidy demo (removes every order, assignment, GPS position and notification; keeps accounts and driver profiles), then reseed:
+
+```bash
+bash scripts/reset-demo.sh --yes
+```
+
+It talks to the `logistics-postgres` container directly and then runs `demo-data.sh` through the gateway, so the backend must be up. The unassigned demo order is picked up by the auto-assignment retry within about 30 seconds.
 
 ---
 
@@ -3976,6 +3986,7 @@ Demo accounts: `customer / Customer@123`, `driver / Driver@123` (plus `driver2`,
 | **PB-065** | Trạng thái đơn `PICKED_UP`: khi tài xế xác nhận lấy hàng, đơn chuyển `ASSIGNED → PICKED_UP` (trước đây chỉ ghi lịch sử, khách vẫn thấy "Driver assigned"); vẫn theo dõi được tài xế, được đếm trong thống kê vận hành, có bộ lọc trên app mobile và desktop | ✅ Completed |
 | **PB-066** | Gán và gán lại thủ công tuân theo giới hạn 3 đơn đang hoạt động của tài xế (giống tự động gán): API trả `409 Conflict` kèm tên tài xế và số đơn hiện có, đơn giữ nguyên trạng thái; app desktop hiển thị lý do trong hộp thoại gán | ✅ Completed |
 | **PB-067** | Chạy toàn bộ backend bằng Docker: một Dockerfile chung (`docker/service.Dockerfile`, build Maven một lần cho cả 5 image, chạy trên JRE 21), 5 service trong `docker-compose.yml` profile `app` với healthcheck và thứ tự khởi động; chỉ mở API gateway ở cổng 8080 | ✅ Completed |
+| **PB-068** | Demo gọn và ổn định: `scripts/reset-demo.sh --yes` xóa dữ liệu giao dịch (giữ tài khoản, hồ sơ tài xế) rồi tạo lại đơn mẫu; giới hạn bộ nhớ cho từng container để cả hệ thống vừa máy 8 GB; CI build image, khởi động toàn hệ thống và đăng nhập thử qua gateway | ✅ Completed |
 
 
 

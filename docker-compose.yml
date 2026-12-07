@@ -22,10 +22,14 @@ x-service-env: &service-env
   TRACKING_SERVICE_URL: http://shipment-service:8083
   # Five JVMs start at once; give the first DB connection time instead of failing the boot.
   QUARKUS_DATASOURCE_JDBC_ACQUISITION_TIMEOUT: 30S
+  JAVA_OPTS: "-XX:MaxRAMPercentage=60 -XX:+UseSerialGC -Djava.util.logging.manager=org.jboss.logmanager.LogManager"
 
 x-service-defaults: &service-defaults
   profiles: ["app"]
   restart: unless-stopped
+  # Without a limit every JVM sizes its heap from the whole Docker VM, and five of them
+  # push a 4-8 GB machine into swap. 600 MB per service with a 60% heap fits in 8 GB total.
+  mem_limit: ${SERVICE_MEM_LIMIT:-600m}
   networks:
     - logistics-network
 
@@ -117,6 +121,8 @@ services:
       KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
       KAFKA_LOG_DIRS: /var/lib/kafka/data
       CLUSTER_ID: mkU3OEYTUtxFnJJBNwBVfg
+      KAFKA_HEAP_OPTS: ${KAFKA_HEAP_OPTS:--Xms256m -Xmx512m}
+    mem_limit: ${KAFKA_MEM_LIMIT:-900m}
     volumes:
       - kafka_data:/var/lib/kafka/data
     healthcheck:
@@ -142,6 +148,8 @@ services:
       KAFKA_CLUSTERS_0_NAME: logistics-cluster
       KAFKA_CLUSTERS_0_BOOTSTRAPSERVERS: kafka:29092
       DYNAMIC_CONFIG_ENABLED: "true"
+      JAVA_OPTS: "-Xmx200m"
+    mem_limit: 320m
     depends_on:
       kafka:
         condition: service_healthy
