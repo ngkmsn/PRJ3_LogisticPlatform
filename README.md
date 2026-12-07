@@ -3862,7 +3862,7 @@ One Expo (React Native + TypeScript) app for **customers** and **drivers**; afte
 | Role | Screens |
 |---|---|
 | Customer | Sign up / sign in; tabs **Home** (order counts by status, recent orders), **Orders** (status filter, infinite scroll) and **Account**; create a delivery, order detail with progress, cancel while pending, live driver map (refreshes every 5 s) |
-| Driver | Tabs **Deliveries** (on-duty switch that sets availability and shares GPS every ~10 s while the app is open, current deliveries), **History** (status filter, infinite scroll) and **Account**; in-app banner + haptic when a new order is assigned; confirm pickup → start delivery → delivered, report a failed delivery with a reason, call the recipient |
+| Driver | Tabs **Deliveries** (on-duty switch that sets availability and shares GPS while the app is open (every ~10 s when moving, and the last position again every minute when standing still so it never goes stale), current deliveries), **History** (status filter, infinite scroll) and **Account**; in-app banner + haptic when a new order is assigned; confirm pickup → start delivery → delivered, report a failed delivery with a reason, call the recipient |
 
 ### Run
 
@@ -3950,6 +3950,7 @@ Demo accounts: `customer / Customer@123`, `driver / Driver@123` (plus `driver2`,
 | **PB-061** | Desktop client cho Admin/Operator: đăng nhập thật, Dashboard, Orders, Needs Action (gán/gán lại tài xế), Drivers + bản đồ, quản lý user, đóng gói Electron; staff xem toàn bộ đơn; script dữ liệu demo | ✅ Completed |
 | **PB-062** | Mobile app (Expo) cho Customer và Driver: đăng ký/đăng nhập, tạo/xem/hủy đơn, theo dõi tài xế trên bản đồ; tài xế bật làm việc + chia sẻ GPS, nhận hàng, giao hàng, báo thất bại | ✅ Completed |
 | **PB-063** | Tự động thử gán lại đơn `UNASSIGNED`: tác vụ định kỳ (mặc định 30 giây, 20 đơn/lần, ưu tiên đơn chờ lâu nhất) chạy lại bộ lọc và chấm điểm tài xế, phát `DRIVER_ASSIGNED` khi gán được; cấu hình `logistics.assignment.retry.*` | ✅ Completed |
+| **PB-064** | Tài xế đứng yên vẫn giữ vị trí mới: app gửi lại vị trí gần nhất mỗi phút khi không di chuyển (GPS chỉ báo khi đi quá 15 m), tránh bị coi là vị trí cũ sau 30 phút, bị trừ điểm khi gán đơn và hiện cảnh báo trên bản đồ của khách | ✅ Completed |
 
 
 

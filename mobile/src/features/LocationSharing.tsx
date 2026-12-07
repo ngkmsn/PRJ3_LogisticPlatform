@@ -1,9 +1,12 @@
 import * as Location from 'expo-location'
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { sendLocation } from '../api/endpoints'
+import { heartbeatCoords, heartbeatDue } from './locationHeartbeat'
 
 /** Minimum time between two GPS uploads, so a moving phone does not flood the gateway. */
 const SEND_EVERY_MS = 10_000
+/** How often to check whether a standing-still heartbeat is due. */
+const HEARTBEAT_CHECK_MS = 15_000
 
 interface LocationSharingState {
   sharing: boolean
@@ -29,8 +32,11 @@ export function LocationSharingProvider({ children }: { children: ReactNode }) {
   const activeOrderId = useRef<string | undefined>(undefined)
   const starting = useRef(false)
   const wanted = useRef(false)
+  const latestCoords = useRef<Location.LocationObjectCoords | null>(null)
+  const heartbeat = useRef<ReturnType<typeof setInterval> | null>(null)
 
   const upload = useCallback(async (coords: Location.LocationObjectCoords, force = false) => {
+    latestCoords.current = coords
     const now = Date.now()
     if (!force && now - lastSendTime.current < SEND_EVERY_MS) return
     lastSendTime.current = now
@@ -53,6 +59,8 @@ export function LocationSharingProvider({ children }: { children: ReactNode }) {
     wanted.current = false
     subscription.current?.remove()
     subscription.current = null
+    if (heartbeat.current) clearInterval(heartbeat.current)
+    heartbeat.current = null
     setSharing(false)
   }, [])
 
@@ -78,6 +86,12 @@ export function LocationSharingProvider({ children }: { children: ReactNode }) {
       }
       subscription.current = watch
       setSharing(true)
+      // The watch stays silent while the driver stands still; repeat the last position so the
+      // backend does not mark a waiting driver's location as stale.
+      heartbeat.current = setInterval(() => {
+        const last = latestCoords.current
+        if (last && heartbeatDue(lastSendTime.current, Date.now())) void upload(heartbeatCoords(last), true)
+      }, HEARTBEAT_CHECK_MS)
       // Send a first position right away; without a GPS fix the watch above sends it later.
       try {
         const current = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced })
