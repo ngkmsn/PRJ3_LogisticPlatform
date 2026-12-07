@@ -3949,6 +3949,7 @@ Demo accounts: `customer / Customer@123`, `driver / Driver@123` (plus `driver2`,
 | **PB-060** | Customer tự đăng ký (`POST /api/auth/register`) & CORS tại API Gateway cho client trình duyệt | ✅ Completed |
 | **PB-061** | Desktop client cho Admin/Operator: đăng nhập thật, Dashboard, Orders, Needs Action (gán/gán lại tài xế), Drivers + bản đồ, quản lý user, đóng gói Electron; staff xem toàn bộ đơn; script dữ liệu demo | ✅ Completed |
 | **PB-062** | Mobile app (Expo) cho Customer và Driver: đăng ký/đăng nhập, tạo/xem/hủy đơn, theo dõi tài xế trên bản đồ; tài xế bật làm việc + chia sẻ GPS, nhận hàng, giao hàng, báo thất bại | ✅ Completed |
+| **PB-063** | Tự động thử gán lại đơn `UNASSIGNED`: tác vụ định kỳ (mặc định 30 giây, 20 đơn/lần, ưu tiên đơn chờ lâu nhất) chạy lại bộ lọc và chấm điểm tài xế, phát `DRIVER_ASSIGNED` khi gán được; cấu hình `logistics.assignment.retry.*` | ✅ Completed |
 
 
 
