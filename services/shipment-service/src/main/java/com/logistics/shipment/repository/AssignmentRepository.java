@@ -34,6 +34,17 @@ public class AssignmentRepository implements PanacheRepositoryBase<Assignment, S
         return findActiveAssignmentByOrderId(orderId).isPresent();
     }
 
+    /**
+     * UNASSIGNED orders to offer to drivers again, longest-waiting first. A retry that still finds
+     * no driver refreshes unassignedAt, so the queue rotates and every order gets its turn.
+     */
+    public java.util.List<Assignment> findUnassignedForRetry(int limit) {
+        int pageSize = limit > 0 ? limit : 20;
+        return find("status = ?1 order by coalesce(unassignedAt, createdAt) asc, createdAt asc", AssignmentStatus.UNASSIGNED)
+                .page(io.quarkus.panache.common.Page.ofSize(pageSize))
+                .list();
+    }
+
     public java.util.List<Assignment> findUnassignedAssignments() {
         return find("status = ?1 order by unassignedAt desc, createdAt desc", AssignmentStatus.UNASSIGNED).list();
     }
