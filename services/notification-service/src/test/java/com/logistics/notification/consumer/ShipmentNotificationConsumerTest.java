@@ -6,10 +6,10 @@ import com.logistics.notification.client.NotificationPlatformResult;
 import com.logistics.notification.entity.Notification;
 import com.logistics.notification.repository.InboxEventRepository;
 import com.logistics.notification.repository.NotificationRepository;
-import io.quarkus.test.InjectMock;
 import io.quarkus.test.junit.QuarkusTest;
 import jakarta.inject.Inject;
 import jakarta.transaction.Transactional;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -33,8 +33,13 @@ class ShipmentNotificationConsumerTest {
     @Inject
     ObjectMapper objectMapper;
 
-    @InjectMock
+    /**
+     * A plain Mockito mock handed straight to the consumer. @InjectMock was flaky here: in the first
+     * test after application start-up the consumer sometimes still reached the real HTTP client.
+     */
     NotificationPlatformClient notificationPlatformClient;
+
+    private NotificationPlatformClient originalClient;
 
     @Inject
     ShipmentNotificationConsumer consumer;
@@ -45,6 +50,15 @@ class ShipmentNotificationConsumerTest {
         notificationRepository.deleteAll();
         inboxEventRepository.deleteAll();
         consumer.setBackpressureController(null);
+
+        notificationPlatformClient = mock(NotificationPlatformClient.class);
+        originalClient = consumer.getNotificationPlatformClient();
+        consumer.setNotificationPlatformClient(notificationPlatformClient);
+    }
+
+    @AfterEach
+    void restoreClient() {
+        consumer.setNotificationPlatformClient(originalClient);
     }
 
     @Test

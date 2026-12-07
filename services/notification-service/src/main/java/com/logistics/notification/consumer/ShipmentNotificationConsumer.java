@@ -105,6 +105,15 @@ public class ShipmentNotificationConsumer {
         this.backpressureEnabled = backpressureEnabled;
     }
 
+    public NotificationPlatformClient getNotificationPlatformClient() {
+        return notificationPlatformClient;
+    }
+
+    /** Lets tests swap the platform client directly instead of relying on CDI mock installation. */
+    public void setNotificationPlatformClient(NotificationPlatformClient notificationPlatformClient) {
+        this.notificationPlatformClient = notificationPlatformClient;
+    }
+
     @Incoming("shipment-events")
     @Acknowledgment(Acknowledgment.Strategy.MANUAL)
     @Blocking
