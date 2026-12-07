@@ -425,6 +425,9 @@ The repository is configured with an automated Continuous Integration pipeline u
   3. **Multi-module Reactor Build & Test**: Runs `mvn -B clean verify --file pom.xml`, ensuring clean builds and executing all unit/integration tests across all 7 modules (`parent`, `common-lib`, `api-gateway`, `user-service`, `order-service`, `shipment-service`, `notification-service`).
   4. **Strict Gating**: Any failure during compilation, package packaging, or test assertions exits with non-zero code, failing the CI run and blocking Pull Request merge.
   5. **Step Summary**: Automatically generates a Markdown summary of the build run in the GitHub Actions summary tab.
+- **Frontend jobs** (run in parallel with the Java build, Node.js 24):
+  - **`mobile`**: `npm ci`, `tsc --noEmit`, `eslint src --max-warnings 0`, `jest --ci` in `mobile/`.
+  - **`desktop`**: `pnpm install --frozen-lockfile`, `pnpm typecheck`, `pnpm test` (Vitest) in `fe_dispatcher/`. The Electron binary download is skipped; it is only needed to package the app.
 
 ---
 

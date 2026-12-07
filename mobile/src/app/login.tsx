@@ -1,5 +1,5 @@
 import { Link, Redirect, router } from 'expo-router'
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { KeyboardAvoidingView, Platform, StyleSheet, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { useAuth } from '../auth/AuthContext'
@@ -10,11 +10,11 @@ export default function LoginScreen() {
   const { ready, user, serverUrl, login } = useAuth()
   const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
-  const [server, setServer] = useState(serverUrl)
+  // Show the saved server until the user types another one (the saved one loads asynchronously).
+  const [serverDraft, setServerDraft] = useState<string | null>(null)
+  const server = serverDraft ?? serverUrl
   const [error, setError] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
-
-  useEffect(() => setServer(serverUrl), [serverUrl])
 
   if (ready && user) return <Redirect href={homeRouteFor(user.role)} />
 
@@ -45,7 +45,7 @@ export default function LoginScreen() {
           <Field
             label="Server"
             value={server}
-            onChangeText={setServer}
+            onChangeText={setServerDraft}
             autoCapitalize="none"
             autoCorrect={false}
             keyboardType="url"
