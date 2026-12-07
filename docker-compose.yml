@@ -1,5 +1,34 @@
 name: logistics-platform
 
+# ------------------------------------------------------------------------------
+# Shared settings for the backend services (profile "app").
+#   Infrastructure only (default):  docker compose up -d
+#   Whole backend in containers:    docker compose --profile app up -d --build
+# ------------------------------------------------------------------------------
+x-service-build: &service-build
+  context: .
+  dockerfile: docker/service.Dockerfile
+
+x-service-env: &service-env
+  DB_HOST: postgres
+  DB_PORT: "5432"
+  KAFKA_BOOTSTRAP_SERVERS: kafka:29092
+  REDIS_HOST: redis
+  MAIL_HOST: mailpit
+  USER_SERVICE_URL: http://user-service:8081
+  ORDER_SERVICE_URL: http://order-service:8082
+  SHIPMENT_SERVICE_URL: http://shipment-service:8083
+  NOTIFICATION_SERVICE_URL: http://notification-service:8084
+  TRACKING_SERVICE_URL: http://shipment-service:8083
+  # Five JVMs start at once; give the first DB connection time instead of failing the boot.
+  QUARKUS_DATASOURCE_JDBC_ACQUISITION_TIMEOUT: 30S
+
+x-service-defaults: &service-defaults
+  profiles: ["app"]
+  restart: unless-stopped
+  networks:
+    - logistics-network
+
 networks:
   logistics-network:
     driver: bridge
@@ -132,3 +161,127 @@ services:
       - "${MAILPIT_UI_PORT:-8025}:8025"
     networks:
       - logistics-network
+
+  # ============================================================================
+  # Backend services (profile "app"): built from docker/service.Dockerfile.
+  # Only the API gateway is published; clients (desktop, mobile) talk to it.
+  # ============================================================================
+  user-service:
+    <<: *service-defaults
+    build:
+      <<: *service-build
+      args:
+        SERVICE: user-service
+    image: logistics/user-service:local
+    container_name: logistics-user-service
+    environment:
+      <<: *service-env
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8081/q/health/ready"]
+      interval: 10s
+      timeout: 5s
+      retries: 18
+      start_period: 90s
+
+  order-service:
+    <<: *service-defaults
+    build:
+      <<: *service-build
+      args:
+        SERVICE: order-service
+    image: logistics/order-service:local
+    container_name: logistics-order-service
+    environment:
+      <<: *service-env
+    depends_on:
+      postgres:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8082/q/health/ready"]
+      interval: 10s
+      timeout: 5s
+      retries: 18
+      start_period: 90s
+
+  shipment-service:
+    <<: *service-defaults
+    build:
+      <<: *service-build
+      args:
+        SERVICE: shipment-service
+    image: logistics/shipment-service:local
+    container_name: logistics-shipment-service
+    environment:
+      <<: *service-env
+    depends_on:
+      postgres:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+      user-service:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8083/q/health/ready"]
+      interval: 10s
+      timeout: 5s
+      retries: 18
+      start_period: 90s
+
+  notification-service:
+    <<: *service-defaults
+    build:
+      <<: *service-build
+      args:
+        SERVICE: notification-service
+    image: logistics/notification-service:local
+    container_name: logistics-notification-service
+    environment:
+      <<: *service-env
+    depends_on:
+      postgres:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+      mailpit:
+        condition: service_started
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8084/q/health/ready"]
+      interval: 10s
+      timeout: 5s
+      retries: 18
+      start_period: 90s
+
+  api-gateway:
+    <<: *service-defaults
+    build:
+      <<: *service-build
+      args:
+        SERVICE: api-gateway
+    image: logistics/api-gateway:local
+    container_name: logistics-api-gateway
+    ports:
+      - "${GATEWAY_PORT:-8080}:8080"
+    environment:
+      <<: *service-env
+    depends_on:
+      redis:
+        condition: service_healthy
+      user-service:
+        condition: service_healthy
+      order-service:
+        condition: service_healthy
+      shipment-service:
+        condition: service_healthy
+      notification-service:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8080/q/health/ready"]
+      interval: 10s
+      timeout: 5s
+      retries: 18
+      start_period: 60s
