@@ -26,7 +26,7 @@ export function canCancel(status: OrderStatus): boolean {
 }
 
 export function canTrack(status: OrderStatus): boolean {
-  return status === 'ASSIGNED' || status === 'IN_TRANSIT'
+  return status === 'ASSIGNED' || status === 'PICKED_UP' || status === 'IN_TRANSIT'
 }
 
 // ---- Create order form ----

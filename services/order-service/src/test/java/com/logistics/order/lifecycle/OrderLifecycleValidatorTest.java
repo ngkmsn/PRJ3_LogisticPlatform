@@ -162,6 +162,9 @@ class OrderLifecycleValidatorTest {
                 .containsExactlyInAnyOrder(OrderStatus.ASSIGNED, OrderStatus.CANCELLED);
 
         assertThat(validator.getAllowedNextStatuses(OrderStatus.ASSIGNED))
+                .containsExactlyInAnyOrder(OrderStatus.PICKED_UP, OrderStatus.IN_TRANSIT, OrderStatus.CONFIRMED, OrderStatus.CANCELLED);
+
+        assertThat(validator.getAllowedNextStatuses(OrderStatus.PICKED_UP))
                 .containsExactlyInAnyOrder(OrderStatus.IN_TRANSIT, OrderStatus.CONFIRMED, OrderStatus.CANCELLED);
 
         assertThat(validator.getAllowedNextStatuses(OrderStatus.IN_TRANSIT))

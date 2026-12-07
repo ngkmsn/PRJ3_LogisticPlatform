@@ -11,6 +11,7 @@ import { Button, colors, ErrorText, Loading, Muted, Screen, STATUS_LABELS, style
 const SUMMARY: { status?: OrderStatus; label: string; color: string }[] = [
   { status: 'PENDING', label: STATUS_LABELS.PENDING, color: colors.warning },
   { status: 'ASSIGNED', label: STATUS_LABELS.ASSIGNED, color: colors.primary },
+  { status: 'PICKED_UP', label: STATUS_LABELS.PICKED_UP, color: '#7456d8' },
   { status: 'IN_TRANSIT', label: STATUS_LABELS.IN_TRANSIT, color: '#7456d8' },
   { status: 'DELIVERED', label: STATUS_LABELS.DELIVERED, color: colors.success },
 ]

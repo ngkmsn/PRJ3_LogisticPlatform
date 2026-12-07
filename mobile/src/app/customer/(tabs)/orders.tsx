@@ -15,6 +15,7 @@ const FILTERS: ChipOption<OrderStatus>[] = [
   { value: 'PENDING', label: STATUS_LABELS.PENDING },
   { value: 'CONFIRMED', label: STATUS_LABELS.CONFIRMED },
   { value: 'ASSIGNED', label: STATUS_LABELS.ASSIGNED },
+  { value: 'PICKED_UP', label: STATUS_LABELS.PICKED_UP },
   { value: 'IN_TRANSIT', label: STATUS_LABELS.IN_TRANSIT },
   { value: 'DELIVERED', label: STATUS_LABELS.DELIVERED },
   { value: 'CANCELLED', label: STATUS_LABELS.CANCELLED },

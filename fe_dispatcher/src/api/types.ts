@@ -45,7 +45,7 @@ export interface UserProfile {
 
 // ---- Orders (order-service) ----
 
-export type OrderStatus = 'PENDING' | 'CONFIRMED' | 'ASSIGNED' | 'IN_TRANSIT' | 'DELIVERED' | 'CANCELLED'
+export type OrderStatus = 'PENDING' | 'CONFIRMED' | 'ASSIGNED' | 'PICKED_UP' | 'IN_TRANSIT' | 'DELIVERED' | 'CANCELLED'
 
 export interface OrderItem {
   id: string

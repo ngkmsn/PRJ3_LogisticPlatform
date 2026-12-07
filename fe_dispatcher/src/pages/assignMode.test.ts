@@ -12,6 +12,7 @@ describe('assignModeFor', () => {
 
   it('offers no driver action once a driver is on it or the order is closed', () => {
     expect(assignModeFor('ASSIGNED')).toBeNull()
+    expect(assignModeFor('PICKED_UP')).toBeNull()
     expect(assignModeFor('IN_TRANSIT')).toBeNull()
     expect(assignModeFor('DELIVERED')).toBeNull()
     expect(assignModeFor('CANCELLED')).toBeNull()

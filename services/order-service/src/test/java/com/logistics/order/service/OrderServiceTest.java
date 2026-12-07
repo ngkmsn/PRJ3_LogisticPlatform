@@ -737,6 +737,7 @@ class OrderServiceTest {
         when(orderRepository.countByStatus(OrderStatus.PENDING)).thenReturn(10L);
         when(orderRepository.countByStatus(OrderStatus.CONFIRMED)).thenReturn(5L);
         when(orderRepository.countByStatus(OrderStatus.ASSIGNED)).thenReturn(15L);
+        when(orderRepository.countByStatus(OrderStatus.PICKED_UP)).thenReturn(3L);
         when(orderRepository.countByStatus(OrderStatus.IN_TRANSIT)).thenReturn(20L);
         when(orderRepository.countByStatus(OrderStatus.DELIVERED)).thenReturn(40L);
         when(orderRepository.countByStatus(OrderStatus.CANCELLED)).thenReturn(10L);
@@ -760,7 +761,8 @@ class OrderServiceTest {
         assertThat(metrics.getTodayOrders()).isEqualTo(25L);
         assertThat(metrics.getPendingOrders()).isEqualTo(10L);
         assertThat(metrics.getDeliveredOrders()).isEqualTo(40L);
-        assertThat(metrics.getOrdersByStatus()).containsEntry("PENDING", 10L);
+        assertThat(metrics.getPickedUpOrders()).isEqualTo(3L);
+        assertThat(metrics.getOrdersByStatus()).containsEntry("PENDING", 10L).containsEntry("PICKED_UP", 3L);
         assertThat(metrics.getRecentOrders()).hasSize(1);
         assertThat(metrics.getRecentOrders().get(0).getOrderNumber()).isEqualTo("ORD-20261022-001");
     }

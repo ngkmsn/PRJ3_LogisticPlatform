@@ -438,7 +438,7 @@ public class OrderService {
      *
      * Mapping: DRIVER_ASSIGNED / DRIVER_REASSIGNED -> ASSIGNED, ORDER_IN_TRANSIT -> IN_TRANSIT,
      * ORDER_DELIVERED -> DELIVERED, ORDER_FAILED -> CONFIRMED (awaiting re-dispatch).
-     * ORDER_PICKED_UP has no order status of its own and is recorded in history only.
+     * ORDER_PICKED_UP -> PICKED_UP.
      *
      * Idempotent by state: terminal orders and stale/duplicate events (that would move the order
      * backwards) are ignored, except ORDER_FAILED which intentionally re-opens dispatch.
@@ -463,18 +463,16 @@ public class OrderService {
         }
 
         String type = eventType.trim().toUpperCase();
-        if ("ORDER_PICKED_UP".equals(type)) {
-            recordStatusHistory(order, current, current, "shipment-service", "SYSTEM",
-                    "Tài xế đã lấy hàng" + (reason != null && !reason.isBlank() ? ": " + reason : ""));
-            return false;
-        }
-
         OrderStatus target;
         String defaultReason;
         switch (type) {
             case "DRIVER_ASSIGNED", "DRIVER_REASSIGNED" -> {
                 target = OrderStatus.ASSIGNED;
                 defaultReason = "Đã phân công tài xế";
+            }
+            case "ORDER_PICKED_UP" -> {
+                target = OrderStatus.PICKED_UP;
+                defaultReason = "Tài xế đã lấy hàng";
             }
             case "ORDER_IN_TRANSIT" -> {
                 target = OrderStatus.IN_TRANSIT;
@@ -519,8 +517,9 @@ public class OrderService {
             case PENDING -> 0;
             case CONFIRMED -> 1;
             case ASSIGNED -> 2;
-            case IN_TRANSIT -> 3;
-            case DELIVERED, CANCELLED -> 4;
+            case PICKED_UP -> 3;
+            case IN_TRANSIT -> 4;
+            case DELIVERED, CANCELLED -> 5;
         };
     }
 
@@ -733,9 +732,9 @@ public class OrderService {
             throw new AccessDeniedException("Access denied: Role '" + principal.getRole() + "' is not permitted to view order tracking");
         }
 
-        // State check: Order must be in trackable state (ASSIGNED or IN_TRANSIT)
+        // State check: Order must be in trackable state (ASSIGNED, PICKED_UP or IN_TRANSIT)
         OrderStatus status = order.getStatus();
-        if (status != OrderStatus.ASSIGNED && status != OrderStatus.IN_TRANSIT) {
+        if (status != OrderStatus.ASSIGNED && status != OrderStatus.PICKED_UP && status != OrderStatus.IN_TRANSIT) {
             if (status == OrderStatus.DELIVERED) {
                 throw new IllegalStateException("Order is not in a trackable state: Order has already been delivered");
             }
@@ -788,7 +787,7 @@ public class OrderService {
         dto.setPendingOrders(orderRepository.countByStatus(OrderStatus.PENDING));
         dto.setSearchingDriverOrders(0L);
         dto.setAssignedOrders(orderRepository.countByStatus(OrderStatus.ASSIGNED));
-        dto.setPickedUpOrders(0L);
+        dto.setPickedUpOrders(orderRepository.countByStatus(OrderStatus.PICKED_UP));
         dto.setInTransitOrders(orderRepository.countByStatus(OrderStatus.IN_TRANSIT));
         dto.setDeliveredOrders(orderRepository.countByStatus(OrderStatus.DELIVERED));
         dto.setFailedOrders(0L);

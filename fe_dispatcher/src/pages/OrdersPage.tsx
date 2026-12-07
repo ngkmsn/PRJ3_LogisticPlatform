@@ -5,7 +5,7 @@ import { listOrders } from '../api/orders'
 import { formatDateTime, formatMoney } from '../components/format'
 import { Badge, Button, Pagination, SectionTitle, StateMessage } from '../components/ui'
 
-const STATUSES = ['ALL', 'PENDING', 'CONFIRMED', 'ASSIGNED', 'IN_TRANSIT', 'DELIVERED', 'CANCELLED'] as const
+const STATUSES = ['ALL', 'PENDING', 'CONFIRMED', 'ASSIGNED', 'PICKED_UP', 'IN_TRANSIT', 'DELIVERED', 'CANCELLED'] as const
 const PAGE_SIZE = 20
 
 export function OrdersPage() {

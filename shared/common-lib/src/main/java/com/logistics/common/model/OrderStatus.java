@@ -21,6 +21,11 @@ public enum OrderStatus {
     ASSIGNED,
 
     /**
+     * The driver has collected the parcel but has not started the delivery run yet.
+     */
+    PICKED_UP,
+
+    /**
      * Order picked up and currently in transit to destination.
      */
     IN_TRANSIT,
