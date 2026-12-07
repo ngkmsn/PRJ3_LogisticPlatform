@@ -6,7 +6,6 @@ import com.logistics.shipment.model.AssignmentStatus;
 import com.logistics.shipment.repository.AssignmentRepository;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import org.mockito.ArgumentCaptor;
 
 import java.math.BigDecimal;
 import java.util.List;
@@ -27,20 +26,17 @@ class UnassignedRetryJobTest {
     private final AssignmentService service = mock(AssignmentService.class);
 
     @Test
-    @DisplayName("Builds assignment criteria from the stored order details")
-    void buildsCriteriaFromAssignment() {
+    @DisplayName("Retries with the same criteria the service builds for a first attempt")
+    void usesServiceCriteria() {
         Assignment waiting = assignment("ord-1");
+        AssignmentCriteria criteria = AssignmentCriteria.builder().orderId("ord-1").pickupLatitude(10.78).pickupLongitude(106.70).build();
         when(repository.findUnassignedForRetry(20)).thenReturn(List.of(waiting));
+        when(service.criteriaFor(waiting)).thenReturn(criteria);
         when(service.autoAssignOrder(eq("ord-1"), any())).thenReturn(withStatus("ord-1", AssignmentStatus.ASSIGNED));
 
         new UnassignedRetryJob(repository, service, true, 20).retryUnassigned();
 
-        ArgumentCaptor<AssignmentCriteria> criteria = ArgumentCaptor.forClass(AssignmentCriteria.class);
-        verify(service).autoAssignOrder(eq("ord-1"), criteria.capture());
-        assertThat(criteria.getValue().getOrderNumber()).isEqualTo("NUM-ord-1");
-        assertThat(criteria.getValue().getDeliveryAddress()).isEqualTo("12 Nguyen Hue, Quan 1");
-        assertThat(criteria.getValue().getPickupLocation()).isEqualTo("12 Nguyen Hue, Quan 1");
-        assertThat(criteria.getValue().getTotalAmount()).isEqualByComparingTo("150000");
+        verify(service).autoAssignOrder("ord-1", criteria);
     }
 
     @Test

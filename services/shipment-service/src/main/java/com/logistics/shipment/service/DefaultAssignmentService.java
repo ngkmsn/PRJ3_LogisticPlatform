@@ -72,6 +72,12 @@ public class DefaultAssignmentService implements AssignmentService {
     @Inject
     DriverClient driverClient;
 
+    @Inject
+    com.logistics.shipment.config.PickupHubConfig pickupHub;
+
+    @Inject
+    com.logistics.shipment.map.service.MapService mapService;
+
     @ConfigProperty(name = "logistics.assignment.driver.workload.hard-limit", defaultValue = "3")
     int defaultHardLimit = 3;
 
@@ -176,6 +182,13 @@ public class DefaultAssignmentService implements AssignmentService {
                 now,
                 now
         );
+
+        if (pickupHub != null) {
+            assignment.setPickupAddress(pickupHub.getAddress());
+            assignment.setPickupLatitude(pickupHub.getLatitude());
+            assignment.setPickupLongitude(pickupHub.getLongitude());
+        }
+        locateDelivery(assignment);
 
         assignmentRepository.persist(assignment);
         log.info("Successfully initiated assignment '{}' for orderId '{}' (orderNumber: '{}', status: '{}')",
@@ -323,16 +336,7 @@ public class DefaultAssignmentService implements AssignmentService {
         }
 
         Assignment assignment = initiateAssignment(payload);
-
-        AssignmentCriteria criteria = AssignmentCriteria.builder()
-                .orderId(payload.getOrderId())
-                .orderNumber(payload.getOrderNumber())
-                .pickupLocation(payload.getDeliveryAddress())
-                .deliveryAddress(payload.getDeliveryAddress())
-                .totalAmount(payload.getTotalAmount())
-                .build();
-
-        return autoAssignOrder(payload.getOrderId(), criteria);
+        return autoAssignOrder(payload.getOrderId(), criteriaFor(assignment));
     }
 
     @Override
@@ -437,6 +441,49 @@ public class DefaultAssignmentService implements AssignmentService {
         } catch (Exception e) {
             log.error("Failed to broadcast DRIVER_ASSIGNED event for orderId '{}': {}",
                     assignment.getOrderId(), e.getMessage(), e);
+        }
+    }
+
+    @Override
+    public AssignmentCriteria criteriaFor(Assignment assignment) {
+        String pickupAddress = assignment.getPickupAddress();
+        Double pickupLat = assignment.getPickupLatitude();
+        Double pickupLon = assignment.getPickupLongitude();
+        // Assignments created before pickup points were stored fall back to the current hub.
+        if ((pickupLat == null || pickupLon == null) && pickupHub != null) {
+            pickupAddress = pickupHub.getAddress();
+            pickupLat = pickupHub.getLatitude();
+            pickupLon = pickupHub.getLongitude();
+        }
+        return AssignmentCriteria.builder()
+                .orderId(assignment.getOrderId())
+                .orderNumber(assignment.getOrderNumber())
+                .pickupLocation(pickupAddress != null ? pickupAddress : assignment.getDeliveryAddress())
+                .pickupLatitude(pickupLat)
+                .pickupLongitude(pickupLon)
+                .deliveryAddress(assignment.getDeliveryAddress())
+                .totalAmount(assignment.getTotalAmount())
+                .build();
+    }
+
+    /**
+     * Best effort: turns the delivery address into coordinates. A failure never blocks the order;
+     * the assignment simply has no delivery point.
+     */
+    void locateDelivery(Assignment assignment) {
+        if (mapService == null || assignment.getDeliveryLatitude() != null
+                || assignment.getDeliveryAddress() == null || assignment.getDeliveryAddress().isBlank()) {
+            return;
+        }
+        try {
+            com.logistics.common.dto.GeocodeResponse location = mapService.geocode(assignment.getDeliveryAddress());
+            if (location != null && location.isSuccess() && location.getLatitude() != null && location.getLongitude() != null) {
+                assignment.setDeliveryLatitude(location.getLatitude());
+                assignment.setDeliveryLongitude(location.getLongitude());
+                assignment.setDeliveryGeocodeSource(location.getProvider());
+            }
+        } catch (RuntimeException e) {
+            log.warn("Could not geocode delivery address for order '{}': {}", assignment.getOrderId(), e.getMessage());
         }
     }
 

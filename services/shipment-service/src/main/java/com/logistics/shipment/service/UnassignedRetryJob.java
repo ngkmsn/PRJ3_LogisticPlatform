@@ -77,7 +77,7 @@ public class UnassignedRetryJob {
         for (Assignment candidate : waiting) {
             String orderId = candidate.getOrderId();
             try {
-                Assignment outcome = assignmentService.autoAssignOrder(orderId, criteriaFor(candidate));
+                Assignment outcome = assignmentService.autoAssignOrder(orderId, assignmentService.criteriaFor(candidate));
                 if (outcome != null && outcome.getStatus() == AssignmentStatus.ASSIGNED) {
                     assigned++;
                     log.info("Unassigned retry: order '{}' assigned to driver '{}'", orderId, outcome.getDriverId());
@@ -94,16 +94,5 @@ public class UnassignedRetryJob {
         log.info("Unassigned retry pass: attempted={}, assigned={}, stillWaiting={}, errors={}",
                 result.attempted(), result.assigned(), result.stillWaiting(), result.errors());
         return result;
-    }
-
-    /** Same criteria the first attempt builds from OrderCreated (pickup falls back to the delivery address). */
-    private static AssignmentCriteria criteriaFor(Assignment assignment) {
-        return AssignmentCriteria.builder()
-                .orderId(assignment.getOrderId())
-                .orderNumber(assignment.getOrderNumber())
-                .pickupLocation(assignment.getDeliveryAddress())
-                .deliveryAddress(assignment.getDeliveryAddress())
-                .totalAmount(assignment.getTotalAmount())
-                .build();
     }
 }

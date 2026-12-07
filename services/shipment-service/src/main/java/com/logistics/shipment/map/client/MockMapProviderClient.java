@@ -107,6 +107,22 @@ public class MockMapProviderClient implements MapProviderClient {
             lat = 21.0362;
             lon = 105.7905;
             formatted = "Cầu Giấy, Hà Nội, Vietnam";
+        } else if (lower.contains("đống đa") || lower.contains("dong da")) {
+            lat = 21.0181;
+            lon = 105.8290;
+            formatted = "Đống Đa, Hà Nội, Vietnam";
+        } else if (lower.contains("thanh xuân") || lower.contains("thanh xuan")) {
+            lat = 20.9937;
+            lon = 105.8146;
+            formatted = "Thanh Xuân, Hà Nội, Vietnam";
+        } else if (lower.contains("hai bà trưng") || lower.contains("hai ba trung")) {
+            lat = 21.0059;
+            lon = 105.8575;
+            formatted = "Hai Bà Trưng, Hà Nội, Vietnam";
+        } else if (lower.contains("tây hồ") || lower.contains("tay ho")) {
+            lat = 21.0682;
+            lon = 105.8245;
+            formatted = "Tây Hồ, Hà Nội, Vietnam";
         } else if (lower.contains("hà nội") || lower.contains("hanoi")) {
             lat = 21.0285;
             lon = 105.8542;
@@ -132,10 +148,10 @@ public class MockMapProviderClient implements MapProviderClient {
             lon = 108.2022;
             formatted = "Đà Nẵng, Vietnam";
         } else {
-            // Deterministic hash coordinates within Vietnam range (lat ~10.7 to 21.0, lon ~105.8 to 106.7)
+            // Deterministic point inside inner Hanoi, the service area (lat 20.98-21.08, lon 105.78-105.88)
             int hash = Math.abs(query.hashCode());
-            lat = 10.7000 + (hash % 1000) * 0.001;
-            lon = 106.6000 + ((hash / 1000) % 1000) * 0.001;
+            lat = 20.9800 + (hash % 1000) * 0.0001;
+            lon = 105.7800 + ((hash / 1000) % 1000) * 0.0001;
             formatted = query + ", Vietnam";
         }
 

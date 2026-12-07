@@ -8,8 +8,8 @@ import { Link } from 'react-router-dom'
 import { driversWithPosition } from '../api/drivers'
 import type { DriverMonitoringItem } from '../api/types'
 
-/** Ho Chi Minh City centre, where the demo fleet operates. */
-const DEFAULT_CENTER: [number, number] = [10.7769, 106.7009]
+/** Hanoi centre (Hoan Kiem), where the demo fleet operates. */
+const DEFAULT_CENTER: [number, number] = [21.0285, 105.8542]
 
 // Vite bundles Leaflet's marker images under hashed names; point the default icon at them.
 const defaultIcon = L.icon({

@@ -52,7 +52,7 @@ class AutoAssignmentIntegrationTest {
                 "cust-" + UUID.randomUUID(),
                 "Nguyen Van Khach",
                 "0988776655",
-                "10.7769, 106.7009", // District 1, HCMC
+                "Số 1 Tràng Tiền, Hoàn Kiếm, Hà Nội", // the pickup hub itself
                 OrderStatus.PENDING,
                 BigDecimal.valueOf(180000.00),
                 "Giao nhanh",
@@ -75,12 +75,12 @@ class AutoAssignmentIntegrationTest {
         String orderId = "ord-auto-1-" + UUID.randomUUID();
         OrderCreatedPayload payload = createPayload(orderId);
 
-        // Candidate 1: 10.7800, 106.7000 (~0.35 km away, idle)
-        EligibleDriver bestCandidate = createCandidate("drv-best", "Driver Best", 10.7800, 106.7000,
+        // Candidate 1: 21.0300, 105.8550 (~0.35 km from the hub, idle)
+        EligibleDriver bestCandidate = createCandidate("drv-best", "Driver Best", 21.0300, 105.8550,
                 DriverAvailability.AVAILABLE, "ACTIVE");
 
-        // Candidate 2: 10.8200, 106.6300 (~9.0 km away)
-        EligibleDriver fartherCandidate = createCandidate("drv-far", "Driver Far", 10.8200, 106.6300,
+        // Candidate 2: 21.0800, 105.7800 (~9.9 km from the hub)
+        EligibleDriver fartherCandidate = createCandidate("drv-far", "Driver Far", 21.0800, 105.7800,
                 DriverAvailability.AVAILABLE, "ACTIVE");
 
         when(driverClient.getCandidateDrivers(any(AssignmentCriteria.class)))
@@ -155,11 +155,11 @@ class AutoAssignmentIntegrationTest {
         OrderCreatedPayload payload = createPayload(newOrderId);
 
         // Top candidate is very close (0.1 km)
-        EligibleDriver topCandidate = createCandidate(topDriverId, "Top Driver", 10.7770, 106.7010,
+        EligibleDriver topCandidate = createCandidate(topDriverId, "Top Driver", 21.0272, 105.8563,
                 DriverAvailability.AVAILABLE, "ACTIVE");
 
         // Next candidate is slightly farther (1.0 km) but completely available
-        EligibleDriver nextCandidate = createCandidate(nextDriverId, "Next Driver", 10.7850, 106.7050,
+        EligibleDriver nextCandidate = createCandidate(nextDriverId, "Next Driver", 21.0340, 105.8600,
                 DriverAvailability.AVAILABLE, "ACTIVE");
 
         when(driverClient.getCandidateDrivers(any(AssignmentCriteria.class)))
@@ -202,7 +202,7 @@ class AutoAssignmentIntegrationTest {
         String orderId = "ord-auto-all-full-" + UUID.randomUUID();
         OrderCreatedPayload payload = createPayload(orderId);
 
-        EligibleDriver candidate1 = createCandidate(driver1, "Driver 1", 10.7770, 106.7010,
+        EligibleDriver candidate1 = createCandidate(driver1, "Driver 1", 21.0272, 105.8563,
                 DriverAvailability.AVAILABLE, "ACTIVE");
 
         when(driverClient.getCandidateDrivers(any(AssignmentCriteria.class)))

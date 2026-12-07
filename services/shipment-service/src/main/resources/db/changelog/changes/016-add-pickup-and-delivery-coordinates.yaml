@@ -1,0 +1,31 @@
+databaseChangeLog:
+  - changeSet:
+      id: 016-add-pickup-and-delivery-coordinates
+      author: logistics-team
+      comment: >
+        Where the parcel is collected (the pickup hub at the time of assignment) and where it goes
+        (the geocoded delivery address). Pickup coordinates drive the real driver distance used by
+        auto-assignment; delivery_geocode_source records whether the point is exact (NOMINATIM)
+        or an approximation (MOCK).
+      changes:
+        - addColumn:
+            tableName: assignments
+            columns:
+              - column:
+                  name: pickup_address
+                  type: VARCHAR(500)
+              - column:
+                  name: pickup_latitude
+                  type: DOUBLE PRECISION
+              - column:
+                  name: pickup_longitude
+                  type: DOUBLE PRECISION
+              - column:
+                  name: delivery_latitude
+                  type: DOUBLE PRECISION
+              - column:
+                  name: delivery_longitude
+                  type: DOUBLE PRECISION
+              - column:
+                  name: delivery_geocode_source
+                  type: VARCHAR(30)

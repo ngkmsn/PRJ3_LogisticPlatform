@@ -110,6 +110,27 @@ public class Assignment extends PanacheEntityBase {
     @Column(name = "failure_reason", length = 255)
     private String failureReason;
 
+    /** Where the parcel is collected: the pickup hub at the time the assignment was created. */
+    @Column(name = "pickup_address", length = 500)
+    private String pickupAddress;
+
+    @Column(name = "pickup_latitude")
+    private Double pickupLatitude;
+
+    @Column(name = "pickup_longitude")
+    private Double pickupLongitude;
+
+    /** Geocoded delivery address; null when the address could not be located. */
+    @Column(name = "delivery_latitude")
+    private Double deliveryLatitude;
+
+    @Column(name = "delivery_longitude")
+    private Double deliveryLongitude;
+
+    /** NOMINATIM for a real lookup, MOCK for a district-level approximation. */
+    @Column(name = "delivery_geocode_source", length = 30)
+    private String deliveryGeocodeSource;
+
     @Column(name = "failure_notes", length = 255)
     private String failureNotes;
 
@@ -392,6 +413,54 @@ public class Assignment extends PanacheEntityBase {
 
     public void setFailedAt(Instant failedAt) {
         this.failedAt = failedAt;
+    }
+
+    public String getPickupAddress() {
+        return pickupAddress;
+    }
+
+    public void setPickupAddress(String pickupAddress) {
+        this.pickupAddress = pickupAddress;
+    }
+
+    public Double getPickupLatitude() {
+        return pickupLatitude;
+    }
+
+    public void setPickupLatitude(Double pickupLatitude) {
+        this.pickupLatitude = pickupLatitude;
+    }
+
+    public Double getPickupLongitude() {
+        return pickupLongitude;
+    }
+
+    public void setPickupLongitude(Double pickupLongitude) {
+        this.pickupLongitude = pickupLongitude;
+    }
+
+    public Double getDeliveryLatitude() {
+        return deliveryLatitude;
+    }
+
+    public void setDeliveryLatitude(Double deliveryLatitude) {
+        this.deliveryLatitude = deliveryLatitude;
+    }
+
+    public Double getDeliveryLongitude() {
+        return deliveryLongitude;
+    }
+
+    public void setDeliveryLongitude(Double deliveryLongitude) {
+        this.deliveryLongitude = deliveryLongitude;
+    }
+
+    public String getDeliveryGeocodeSource() {
+        return deliveryGeocodeSource;
+    }
+
+    public void setDeliveryGeocodeSource(String deliveryGeocodeSource) {
+        this.deliveryGeocodeSource = deliveryGeocodeSource;
     }
 
     public String getFailureReason() {

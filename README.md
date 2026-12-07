@@ -377,7 +377,7 @@ With the stack running, seed demo data through the gateway (safe to re-run):
 bash scripts/demo-data.sh
 ```
 
-It creates drivers `driver2` / `driver3` (password `Driver@123`) with profiles, posts GPS positions around Ho Chi Minh City, and creates customer orders that end up assigned, in transit, delivered, failed and unassigned. Open orders left by earlier runs are delivered first so driver workload limits never block new assignments.
+It creates drivers `driver2` / `driver3` (password `Driver@123`) with profiles, posts GPS positions around Hanoi, and creates customer orders that end up assigned, in transit, delivered, failed and unassigned. Open orders left by earlier runs are delivered first so driver workload limits never block new assignments.
 
 To start over with a tidy demo (removes every order, assignment, GPS position and notification; keeps accounts and driver profiles), then reseed:
 
@@ -2680,12 +2680,17 @@ Cho phép Operations (Dispatchers, Administrators) theo dõi vị trí GPS thờ
 
 | Biến môi trường | Thuộc tính Quarkus | Giá trị mặc định | Mô tả |
 |---|---|---|---|
-| `MAP_PROVIDER_TYPE` | `logistics.map.provider.type` | `MOCK` | Nhà cung cấp bản đồ (`MOCK`, `OSRM`, `GENERIC_REST`) |
-| `MAP_SERVICE_URL` | `logistics.map.service.url` | `http://localhost:5000` | URL endpoint của Map Service (hoặc OSRM) |
+| `MAP_PROVIDER_TYPE` | `logistics.map.provider.type` | `OSRM` | Nhà cung cấp bản đồ (`OSRM` = bản đồ thật, `MOCK` = offline, `GENERIC_REST`). Test luôn dùng `MOCK` |
+| `MAP_SERVICE_URL` | `logistics.map.service.url` | `https://router.project-osrm.org` | URL OSRM (chỉ đường) |
+| `MAP_GEOCODING_URL` | `logistics.map.geocoding.url` | `https://nominatim.openstreetmap.org` | OpenStreetMap Nominatim: đổi địa chỉ thành tọa độ (miễn phí, tối đa 1 request/giây, có cache) |
+| `MAP_GEOCODING_VIEWBOX` | `logistics.map.geocoding.viewbox` | `105.72,21.10,105.92,20.95` | Khung tìm kiếm (minLon,maxLat,maxLon,minLat) = nội thành Hà Nội; để trống để tìm toàn quốc |
+| `PICKUP_ADDRESS` / `PICKUP_LATITUDE` / `PICKUP_LONGITUDE` | `logistics.pickup.*` | `Số 1 Tràng Tiền, Hoàn Kiếm, Hà Nội` / `21.02702` / `105.85611` | Kho lấy hàng; tự động gán xếp hạng tài xế theo khoảng cách thật từ GPS tới kho |
 | `MAP_API_KEY` | `logistics.map.api.key` | _(trống)_ | API Key xác thực với nhà cung cấp (tùy chọn với Mock/OSRM, bắt buộc với Generic REST) |
 | `MAP_TIMEOUT_MS` | `logistics.map.timeout-ms` | `3000` | Thời gian timeout gọi Map Service (mili-giây) |
 | `MAP_FALLBACK_ENABLED` | `logistics.map.fallback.enabled` | `true` | Cho phép tự động chuyển sang fallback Haversine khi nhà cung cấp lỗi/timeout |
 | `MAP_RATE_LIMIT_PERMITS_PER_SECOND` | `logistics.map.rate-limit.permits-per-second` | `50` | Giới hạn số lượng request tối đa mỗi giây (Token Bucket Rate Limiter) |
+
+**Geocoding địa chỉ giao hàng (PB-069).** Khi shipment-service nhận `OrderCreated`, địa chỉ giao hàng được đổi thành tọa độ và lưu trên assignment (`delivery_latitude`, `delivery_longitude`, `delivery_geocode_source`). Khu vực hoạt động mặc định là **nội thành Hà Nội**. Vì dữ liệu OSM dùng tên phường mới (sau sáp nhập 2025), tên quận cũ có thể không khớp, nên Nominatim được gọi lần lượt với địa chỉ đầy đủ rồi đến "số nhà + tên đường", luôn giới hạn trong khung Hà Nội để không khớp nhầm sang tỉnh khác. Không tìm được thì dùng ước lượng theo quận (`MOCK`) và ghi rõ nguồn; lỗi geocoding không bao giờ chặn đơn hàng.
 
 ### 3. Danh sách API Endpoints
 
@@ -3908,7 +3913,7 @@ npm run typecheck
 
 Port 19000 is used because 8081 (user-service) and 8090 (Kafka UI) are taken by the backend.
 
-- **iOS Simulator:** the default server `http://localhost:8080` works as is. Move the "driver" with *Features → Location* in the Simulator, or `xcrun simctl location booted set 10.7769,106.7009`.
+- **iOS Simulator:** the default server `http://localhost:8080` works as is. Move the "driver" with *Features → Location* in the Simulator, or `xcrun simctl location booted set 21.0285,105.8542` (Hoan Kiem, Hanoi).
 - **Real phone:** install Expo Go, join the same Wi-Fi as the computer, scan the QR code from `npm start`, and enter the computer's LAN address (for example `http://192.168.1.123:8080`) in the **Server** field on the sign-in screen.
 
 Demo accounts: `customer / Customer@123`, `driver / Driver@123` (plus `driver2`, `driver3` from `scripts/demo-data.sh`). New customers can register in the app.
@@ -3987,6 +3992,7 @@ Demo accounts: `customer / Customer@123`, `driver / Driver@123` (plus `driver2`,
 | **PB-066** | Gán và gán lại thủ công tuân theo giới hạn 3 đơn đang hoạt động của tài xế (giống tự động gán): API trả `409 Conflict` kèm tên tài xế và số đơn hiện có, đơn giữ nguyên trạng thái; app desktop hiển thị lý do trong hộp thoại gán | ✅ Completed |
 | **PB-067** | Chạy toàn bộ backend bằng Docker: một Dockerfile chung (`docker/service.Dockerfile`, build Maven một lần cho cả 5 image, chạy trên JRE 21), 5 service trong `docker-compose.yml` profile `app` với healthcheck và thứ tự khởi động; chỉ mở API gateway ở cổng 8080 | ✅ Completed |
 | **PB-068** | Demo gọn và ổn định: `scripts/reset-demo.sh --yes` xóa dữ liệu giao dịch (giữ tài khoản, hồ sơ tài xế) rồi tạo lại đơn mẫu; giới hạn bộ nhớ cho từng container để cả hệ thống vừa máy 8 GB; CI build image, khởi động toàn hệ thống và đăng nhập thử qua gateway | ✅ Completed |
+| **PB-069** | Bản đồ thật cho việc gán tài xế (khu vực Hà Nội): kho lấy hàng có cấu hình và tọa độ thật (mặc định Số 1 Tràng Tiền, Hoàn Kiếm), lưu trên assignment; tự động gán tính khoảng cách thật từ GPS tài xế tới kho (trước đây bị bỏ qua vì đơn chỉ có địa chỉ chữ); địa chỉ giao hàng được geocode bằng OpenStreetMap Nominatim; mặc định dùng OSRM thay cho MOCK | ✅ Completed |
 
 
 

@@ -219,7 +219,7 @@ public class DefaultMapService implements MapService {
             }
         }
         if (destination == null) {
-            destination = MapCoordinatesDto.of(10.7769, 106.7009); // Default city center destination
+            destination = MapCoordinatesDto.of(21.0285, 105.8542); // Default city centre (Hanoi)
         }
 
         // Origin: assigned driver's latest GPS position
@@ -289,8 +289,8 @@ public class DefaultMapService implements MapService {
         }
 
         if (origin == null || dest == null) {
-            origin = MapCoordinatesDto.of(10.7769, 106.7009);
-            dest = MapCoordinatesDto.of(10.7800, 106.7050);
+            origin = MapCoordinatesDto.of(21.0285, 105.8542);
+            dest = MapCoordinatesDto.of(21.0310, 105.8580);
         }
 
         Double straightLineKm = GeoDistanceCalculator.calculateDistanceKm(origin, dest);
