@@ -138,7 +138,7 @@ public class ShipmentNotificationConsumer {
         long startTime = System.currentTimeMillis();
         boolean success = false;
         try {
-            processEvent(rawJson);
+            processWithRetry(rawJson);
             success = true;
             return message.ack();
         } catch (Exception e) {
@@ -150,6 +150,52 @@ public class ShipmentNotificationConsumer {
                 bp.recordExecution(duration, success);
             }
         }
+    }
+
+    static final int MAX_ATTEMPTS = 3;
+
+    /**
+     * Runs {@link #processEvent} in a fresh transaction per attempt and retries short-lived database
+     * failures (deadlock, lock timeout) so one of them does not send the event to the dead-letter
+     * topic. Other errors are rethrown at once.
+     */
+    void processWithRetry(String rawJson) {
+        for (int attempt = 1; ; attempt++) {
+            try {
+                processEvent(rawJson);
+                return;
+            } catch (RuntimeException e) {
+                if (attempt >= MAX_ATTEMPTS || !isTransientDatabaseError(e)) {
+                    throw e;
+                }
+                log.warn("Transient database error on attempt {}/{}, retrying: {}", attempt, MAX_ATTEMPTS, e.getMessage());
+                try {
+                    Thread.sleep(200L * attempt);
+                } catch (InterruptedException ie) {
+                    Thread.currentThread().interrupt();
+                    throw e;
+                }
+            }
+        }
+    }
+
+    static boolean isTransientDatabaseError(Throwable e) {
+        for (Throwable t = e; t != null; t = t.getCause()) {
+            if (t instanceof jakarta.persistence.OptimisticLockException
+                    || t instanceof jakarta.persistence.PessimisticLockException
+                    || t instanceof jakarta.persistence.LockTimeoutException
+                    || t instanceof org.hibernate.exception.LockAcquisitionException) {
+                return true;
+            }
+            if (t instanceof java.sql.SQLException sql && sql.getSQLState() != null
+                    && (sql.getSQLState().equals("40P01") || sql.getSQLState().equals("40001"))) {
+                return true;
+            }
+            if (t.getCause() == t) {
+                break;
+            }
+        }
+        return false;
     }
 
     /**

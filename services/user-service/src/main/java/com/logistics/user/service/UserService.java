@@ -131,6 +131,16 @@ public class UserService {
         return UserProfileDto.fromEntity(user);
     }
 
+    /**
+     * Contact details for another service (no user permission check here: the caller has already
+     * been authenticated as a service with the users:read-contact scope).
+     */
+    public com.logistics.user.dto.UserContactDto getUserContact(String id) {
+        User user = userRepository.findByIdOptional(id)
+                .orElseThrow(() -> new UserNotFoundException("User not found with id: " + id));
+        return com.logistics.user.dto.UserContactDto.fromEntity(user);
+    }
+
     @Transactional
     public UserProfileDto createUser(String authHeader, CreateUserRequest request) {
         requireAdmin(authHeader);
