@@ -143,6 +143,15 @@ public interface AssignmentService {
      * @param status     optional assignment status filter
      * @return paged response of DriverOrderDto
      */
+    /**
+     * Lists the calling driver's finished deliveries (delivered or failed), newest first,
+     * derived from assignment history so failures survive reassignment.
+     *
+     * @param outcome optional filter: DELIVERED or FAILED
+     */
+    com.logistics.shipment.dto.PagedResponse<com.logistics.shipment.dto.DriverDeliveryDto> getDriverDeliveries(
+            String authHeader, int page, int size, String outcome);
+
     com.logistics.shipment.dto.PagedResponse<com.logistics.shipment.dto.DriverOrderDto> getDriverAssignedOrders(
             String authHeader,
             int page,
