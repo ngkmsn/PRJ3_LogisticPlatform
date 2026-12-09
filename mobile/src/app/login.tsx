@@ -1,18 +1,21 @@
 import { Link, Redirect, router } from 'expo-router'
 import { useState } from 'react'
-import { KeyboardAvoidingView, Platform, StyleSheet, Text, View } from 'react-native'
-import { SafeAreaView } from 'react-native-safe-area-context'
+import { StyleSheet, Text } from 'react-native'
 import { useAuth } from '../auth/AuthContext'
 import { homeRouteFor } from '../auth/roles'
-import { Button, colors, ErrorText, Field, Screen } from '../components/ui'
+import { AuthScreen } from '../components/AuthScreen'
+import { Button, colors, ErrorText, Field } from '../components/ui'
+import { ServerSettingsSheet, setChosenServer, useChosenServer } from '../features/ServerSettingsSheet'
+import { font } from '../theme/tokens'
 
 export default function LoginScreen() {
   const { ready, user, serverUrl, login } = useAuth()
   const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
-  // Show the saved server until the user types another one (the saved one loads asynchronously).
-  const [serverDraft, setServerDraft] = useState<string | null>(null)
-  const server = serverDraft ?? serverUrl
+  // The saved server loads asynchronously; a server chosen in the gear sheet overrides it.
+  const chosen = useChosenServer()
+  const server = chosen ?? serverUrl
+  const [sheetOpen, setSheetOpen] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
 
@@ -25,47 +28,35 @@ export default function LoginScreen() {
       const signedIn = await login(username.trim(), password, server)
       router.replace(homeRouteFor(signedIn.role))
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Sign in failed')
+      setError(e instanceof Error ? e.message : 'Đăng nhập thất bại')
     } finally {
       setSubmitting(false)
     }
   }
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: colors.primaryDark }}>
-      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-        <View style={local.hero}>
-          <Text style={local.brand}>RelayOps</Text>
-          <Text style={local.tagline}>Send parcels · Deliver orders</Text>
-        </View>
-        <Screen>
-          <Text style={local.heading}>Sign in</Text>
-          <Field label="Username" value={username} onChangeText={setUsername} autoCapitalize="none" autoCorrect={false} />
-          <Field label="Password" value={password} onChangeText={setPassword} secureTextEntry />
-          <Field
-            label="Server"
-            value={server}
-            onChangeText={setServerDraft}
-            autoCapitalize="none"
-            autoCorrect={false}
-            keyboardType="url"
-            placeholder="http://localhost:8080"
-          />
-          <ErrorText>{error}</ErrorText>
-          <Button title="Sign in" onPress={onSubmit} loading={submitting} disabled={!username || !password} />
-          <Link href="/register" style={local.link}>
-            New customer? Create an account
-          </Link>
-        </Screen>
-      </KeyboardAvoidingView>
-    </SafeAreaView>
+    <>
+      <AuthScreen onGear={() => setSheetOpen(true)}>
+        <Text style={local.heading}>Đăng nhập</Text>
+        <Field label="Tên đăng nhập" value={username} onChangeText={setUsername} autoCapitalize="none" autoCorrect={false} />
+        <Field label="Mật khẩu" value={password} onChangeText={setPassword} secure />
+        <ErrorText>{error}</ErrorText>
+        <Button title="Đăng nhập" onPress={onSubmit} loading={submitting} disabled={!username || !password} />
+        <Link href="/register" style={local.link}>
+          Chưa có tài khoản? Đăng ký
+        </Link>
+      </AuthScreen>
+      <ServerSettingsSheet
+        visible={sheetOpen}
+        onClose={() => setSheetOpen(false)}
+        value={server}
+        onSave={setChosenServer}
+      />
+    </>
   )
 }
 
 const local = StyleSheet.create({
-  hero: { paddingHorizontal: 20, paddingVertical: 28, gap: 6 },
-  brand: { color: '#fff', fontSize: 28, fontWeight: '800' },
-  tagline: { color: '#a9b5c5', fontSize: 15 },
-  heading: { fontSize: 22, fontWeight: '700', color: colors.text },
-  link: { color: colors.primary, textAlign: 'center', fontSize: 15, paddingVertical: 8 },
+  heading: { fontSize: 22, fontFamily: font.bold, color: colors.text },
+  link: { color: colors.primary, textAlign: 'center', fontSize: 15, fontFamily: font.semibold, paddingVertical: 8 },
 })
