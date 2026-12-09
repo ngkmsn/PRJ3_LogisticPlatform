@@ -30,7 +30,7 @@ export default function CustomerHome() {
   const orders = recent.data?.content ?? []
   const ongoing = ongoingOrders(orders)
 
-  // Driver names for at most 3 cards; a missing name or a tracking error reads "Đang tìm tài xế".
+  // Driver names for at most 3 cards; with no name yet (no GPS fix, tracking error) the line reads "Đã có tài xế".
   const withDriver = ongoing.filter((o) => hasDriver(o.status))
   const tracking = useQueries({
     queries: withDriver.map((o) => ({

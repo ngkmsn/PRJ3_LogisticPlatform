@@ -13,9 +13,11 @@ export function hasDriver(status: OrderStatus): boolean {
   return status === 'ASSIGNED' || status === 'PICKED_UP' || status === 'IN_TRANSIT'
 }
 
-/** Driver line on a home card: the name when known; none for PENDING (its badge already says it). */
-export function driverLine(status: OrderStatus, name: string | null | undefined): { name: string } | { text: string } | null {
-  if (name && hasDriver(status)) return { name }
-  if (status === 'PENDING') return null
-  return { text: 'Đang tìm tài xế' }
+/**
+ * Driver line on a home card: the name when known; "Đã có tài xế" while a driver holds the order but
+ * tracking has no name yet (no GPS fix right after assignment); "Đang tìm tài xế" otherwise.
+ */
+export function driverLine(status: OrderStatus, name: string | null | undefined): { name: string } | { text: string } {
+  if (!hasDriver(status)) return { text: 'Đang tìm tài xế' }
+  return name ? { name } : { text: 'Đã có tài xế' }
 }
