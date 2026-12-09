@@ -25,8 +25,9 @@ export function canCancel(status: OrderStatus): boolean {
   return status === 'PENDING'
 }
 
+/** Spec §6: "Theo dõi tài xế" only once the parcel is picked up or on its way. */
 export function canTrack(status: OrderStatus): boolean {
-  return status === 'ASSIGNED' || status === 'PICKED_UP' || status === 'IN_TRANSIT'
+  return status === 'PICKED_UP' || status === 'IN_TRANSIT'
 }
 
 // ---- Create order form ----
@@ -44,25 +45,25 @@ export interface OrderFormFields {
 export type OrderFormResult = { ok: true; body: CreateOrderBody } | { ok: false; error: string }
 
 const REQUIRED: [keyof OrderFormFields, string][] = [
-  ['recipientName', 'Recipient name'],
-  ['recipientPhone', 'Phone number'],
-  ['deliveryAddress', 'Delivery address'],
-  ['productName', 'Product name'],
+  ['recipientName', 'tên người nhận'],
+  ['recipientPhone', 'số điện thoại'],
+  ['deliveryAddress', 'địa chỉ giao'],
+  ['productName', 'tên hàng'],
 ]
 
 export function validateOrderForm(fields: OrderFormFields): OrderFormResult {
   for (const [key, label] of REQUIRED) {
-    if (fields[key].trim() === '') return { ok: false, error: `${label} is required` }
+    if (fields[key].trim() === '') return { ok: false, error: `Vui lòng nhập ${label}` }
   }
   const phone = fields.recipientPhone.replace(/[\s.-]/g, '')
-  if (!/^\+?\d{9,11}$/.test(phone)) return { ok: false, error: 'Phone number must be 9 to 11 digits' }
+  if (!/^\+?\d{9,11}$/.test(phone)) return { ok: false, error: 'Số điện thoại phải có 9 đến 11 chữ số' }
 
   const quantity = Number(fields.quantity)
   if (!Number.isInteger(quantity) || quantity < 1) {
-    return { ok: false, error: 'Quantity must be a whole number of at least 1' }
+    return { ok: false, error: 'Số lượng phải là số nguyên từ 1 trở lên' }
   }
   const unitPrice = Number(fields.unitPrice.replace(/[,\s]/g, ''))
-  if (!Number.isFinite(unitPrice) || unitPrice <= 0) return { ok: false, error: 'Price must be greater than 0' }
+  if (!Number.isFinite(unitPrice) || unitPrice <= 0) return { ok: false, error: 'Đơn giá phải lớn hơn 0' }
 
   return {
     ok: true,

@@ -21,6 +21,7 @@ export function PagedList<T>({
   nounPlural = `${noun}s`,
   emptyText,
   emptyIcon = 'file-tray-outline',
+  emptyAction,
 }: {
   query: UseInfiniteQueryResult<InfiniteData<Paged<T>, unknown>>
   renderItem: (item: T) => ReactElement
@@ -30,6 +31,8 @@ export function PagedList<T>({
   nounPlural?: string
   emptyText: string
   emptyIcon?: IoniconName
+  /** Optional call to action on the empty state, e.g. "Tạo đơn đầu tiên". */
+  emptyAction?: { label: string; onPress: () => void }
 }) {
   if (query.isPending) return <SkeletonList count={4} />
   if (query.isError) {
@@ -53,7 +56,7 @@ export function PagedList<T>({
       ListHeaderComponent={
         items.length > 0 ? <Muted>{total === 1 ? `1 ${noun}` : `${total} ${nounPlural}`}</Muted> : undefined
       }
-      ListEmptyComponent={<EmptyState icon={emptyIcon} title={emptyText} />}
+      ListEmptyComponent={<EmptyState icon={emptyIcon} title={emptyText} action={emptyAction} />}
       ListFooterComponent={
         query.isFetchingNextPage ? (
           <ActivityIndicator color={color.primary} style={{ marginVertical: 16 }} />

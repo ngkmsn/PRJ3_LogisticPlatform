@@ -27,8 +27,8 @@ describe('customer order rules', () => {
     expect(canCancel('ASSIGNED')).toBe(false)
   })
 
-  it('allows tracking while a driver has the order', () => {
-    expect(canTrack('ASSIGNED')).toBe(true)
+  it('allows tracking once the driver has picked the parcel up', () => {
+    expect(canTrack('ASSIGNED')).toBe(false)
     expect(canTrack('PICKED_UP')).toBe(true)
     expect(canTrack('IN_TRANSIT')).toBe(true)
     expect(canTrack('PENDING')).toBe(false)
@@ -61,15 +61,17 @@ describe('validateOrderForm', () => {
   })
 
   it('reports the first missing field', () => {
-    expect(validateOrderForm({ ...valid, deliveryAddress: '  ' })).toEqual({ ok: false, error: 'Delivery address is required' })
+    expect(validateOrderForm({ ...valid, recipientName: '' })).toEqual({ ok: false, error: 'Vui lòng nhập tên người nhận' })
+    expect(validateOrderForm({ ...valid, productName: ' ' })).toEqual({ ok: false, error: 'Vui lòng nhập tên hàng' })
+    expect(validateOrderForm({ ...valid, deliveryAddress: '  ' })).toEqual({ ok: false, error: 'Vui lòng nhập địa chỉ giao' })
   })
 
   it('rejects a phone number that is not 9-11 digits', () => {
-    expect(validateOrderForm({ ...valid, recipientPhone: '12ab' })).toEqual({ ok: false, error: 'Phone number must be 9 to 11 digits' })
+    expect(validateOrderForm({ ...valid, recipientPhone: '12ab' })).toEqual({ ok: false, error: 'Số điện thoại phải có 9 đến 11 chữ số' })
   })
 
   it('rejects a non-positive quantity or price', () => {
-    expect(validateOrderForm({ ...valid, quantity: '0' })).toEqual({ ok: false, error: 'Quantity must be a whole number of at least 1' })
-    expect(validateOrderForm({ ...valid, unitPrice: '-5' })).toEqual({ ok: false, error: 'Price must be greater than 0' })
+    expect(validateOrderForm({ ...valid, quantity: '0' })).toEqual({ ok: false, error: 'Số lượng phải là số nguyên từ 1 trở lên' })
+    expect(validateOrderForm({ ...valid, unitPrice: '-5' })).toEqual({ ok: false, error: 'Đơn giá phải lớn hơn 0' })
   })
 })
