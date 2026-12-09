@@ -6,6 +6,7 @@ import { getMyDriverProfile, listDriverOrders, setMyAvailability } from '../../.
 import type { AssignmentStatus } from '../../../api/types'
 import { DriverOrderCard } from '../../../components/DriverOrderCard'
 import { Card, colors, ErrorText, Loading, Muted, Screen, styles } from '../../../components/ui'
+import { mergeActiveOrders } from '../../../features/activeOrders'
 import { useLocationSharing } from '../../../features/LocationSharing'
 
 /** Statuses the driver still has to act on. Fetched per status so they never fall off a page. */
@@ -29,7 +30,8 @@ export default function DriverDeliveries() {
   const onDuty = profile.data?.availability === 'AVAILABLE'
   const loading = current.some((q) => q.isPending)
   const failed = current.find((q) => q.isError)?.error
-  const active = useMemo(() => current.flatMap((q) => q.data?.content ?? []), [current])
+  // ACTIVE runs from the most advanced status down, so a duplicate keeps its newest status.
+  const active = useMemo(() => mergeActiveOrders(current.map((q) => q.data?.content)), [current])
   const firstActiveId = active[0]?.orderId
 
   // Share GPS while on duty; attach the order being delivered so tracking follows it.

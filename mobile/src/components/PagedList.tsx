@@ -9,6 +9,20 @@ export function nextPageParam(last: Paged<unknown>): number | undefined {
   return last.page + 1 < last.totalPages ? last.page + 1 : undefined
 }
 
+/**
+ * Items of all loaded pages, first copy of each key kept. Offset pages shift when a new item is
+ * created while the user scrolls, so the next page can repeat the last item of the previous one.
+ */
+export function uniqueByKey<T>(pages: T[][], keyOf: (item: T) => string): T[] {
+  const seen = new Set<string>()
+  return pages.flat().filter((item) => {
+    const key = keyOf(item)
+    if (seen.has(key)) return false
+    seen.add(key)
+    return true
+  })
+}
+
 /** Infinite-scroll list over a paged endpoint: loads the next page near the bottom, pull to refresh. */
 export function PagedList<T>({
   query,
@@ -35,7 +49,7 @@ export function PagedList<T>({
     )
   }
 
-  const items = query.data.pages.flatMap((p) => p.content)
+  const items = uniqueByKey(query.data.pages.map((p) => p.content), keyExtractor)
   const total = query.data.pages[0]?.totalElements ?? 0
 
   return (
