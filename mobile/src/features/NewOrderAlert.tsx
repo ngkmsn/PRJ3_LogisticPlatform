@@ -95,7 +95,7 @@ const local = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
-    backgroundColor: colors.navy,
+    backgroundColor: colors.primaryDark,
     borderRadius: 16,
     padding: 14,
     shadowColor: '#000',

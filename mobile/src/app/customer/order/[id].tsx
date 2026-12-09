@@ -62,7 +62,7 @@ export default function CustomerOrderDetail() {
       <Card>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: 6 }}>
           <Text style={styles.title}>{o.orderNumber}</Text>
-          <StatusBadge status={o.status} />
+          <StatusBadge status={o.status} kind="order" />
         </View>
         <Muted>Created {formatDateTime(o.createdAt)}</Muted>
       </Card>

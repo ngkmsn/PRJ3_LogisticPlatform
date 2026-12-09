@@ -8,7 +8,7 @@ export function OrderCard({ order }: { order: OrderDto }) {
     <Card onPress={() => router.push(`/customer/order/${order.id}`)}>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: 6 }}>
         <Text style={{ fontWeight: '700', fontSize: 15 }}>{order.orderNumber}</Text>
-        <StatusBadge status={order.status} />
+        <StatusBadge status={order.status} kind="order" />
       </View>
       <Text numberOfLines={2}>
         To {order.recipientName} · {order.deliveryAddress}

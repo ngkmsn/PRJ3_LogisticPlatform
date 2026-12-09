@@ -6,19 +6,19 @@ import type { OrderStatus } from '../../../api/types'
 import { FilterChips, type ChipOption } from '../../../components/FilterChips'
 import { OrderCard } from '../../../components/OrderCard'
 import { nextPageParam, PagedList } from '../../../components/PagedList'
-import { STATUS_LABELS } from '../../../components/ui'
+import { statusLabel } from '../../../copy/vi'
 
 const PAGE_SIZE = 10
 
 const FILTERS: ChipOption<OrderStatus>[] = [
   { label: 'All' },
-  { value: 'PENDING', label: STATUS_LABELS.PENDING },
-  { value: 'CONFIRMED', label: STATUS_LABELS.CONFIRMED },
-  { value: 'ASSIGNED', label: STATUS_LABELS.ASSIGNED },
-  { value: 'PICKED_UP', label: STATUS_LABELS.PICKED_UP },
-  { value: 'IN_TRANSIT', label: STATUS_LABELS.IN_TRANSIT },
-  { value: 'DELIVERED', label: STATUS_LABELS.DELIVERED },
-  { value: 'CANCELLED', label: STATUS_LABELS.CANCELLED },
+  { value: 'PENDING', label: statusLabel('PENDING', 'order') },
+  { value: 'CONFIRMED', label: statusLabel('CONFIRMED', 'order') },
+  { value: 'ASSIGNED', label: statusLabel('ASSIGNED', 'order') },
+  { value: 'PICKED_UP', label: statusLabel('PICKED_UP', 'order') },
+  { value: 'IN_TRANSIT', label: statusLabel('IN_TRANSIT', 'order') },
+  { value: 'DELIVERED', label: statusLabel('DELIVERED', 'order') },
+  { value: 'CANCELLED', label: statusLabel('CANCELLED', 'order') },
 ]
 
 export default function CustomerOrderList() {

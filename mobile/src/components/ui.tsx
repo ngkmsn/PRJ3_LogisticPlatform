@@ -1,4 +1,6 @@
-import type { ReactNode } from 'react'
+import Ionicons from '@expo/vector-icons/Ionicons'
+import * as Haptics from 'expo-haptics'
+import { useState, type ReactNode } from 'react'
 import {
   ActivityIndicator,
   Pressable,
@@ -11,19 +13,14 @@ import {
   type TextInputProps,
   type ViewStyle,
 } from 'react-native'
+import { statusLabel } from '../copy/vi'
+import { color, font, radius, shadow, space } from '../theme/tokens'
+import type { IoniconName } from './tabIcon'
 
-export const colors = {
-  bg: '#f4f6f8',
-  card: '#ffffff',
-  text: '#1b2430',
-  muted: '#6b7685',
-  border: '#dfe3e8',
-  primary: '#2b6ff2',
-  danger: '#d7464f',
-  success: '#25a56a',
-  warning: '#e6a23c',
-  navy: '#111d2c',
-}
+export { formatMoney, formatTime as formatDateTime } from '../copy/vi'
+
+/** Legacy name for the HUSTgo color tokens. */
+export const colors = color
 
 export function Screen({
   children,
@@ -40,7 +37,9 @@ export function Screen({
       contentContainerStyle={styles.screenContent}
       keyboardShouldPersistTaps="handled"
       contentInsetAdjustmentBehavior="automatic"
-      refreshControl={onRefresh ? <RefreshControl refreshing={!!refreshing} onRefresh={onRefresh} /> : undefined}
+      refreshControl={
+        onRefresh ? <RefreshControl refreshing={!!refreshing} onRefresh={onRefresh} tintColor={color.primary} /> : undefined
+      }
     >
       {children}
     </ScrollView>
@@ -50,7 +49,7 @@ export function Screen({
 export function Card({ children, style, onPress }: { children: ReactNode; style?: ViewStyle; onPress?: () => void }) {
   if (onPress) {
     return (
-      <Pressable onPress={onPress} style={({ pressed }) => [styles.card, style, pressed && { opacity: 0.7 }]}>
+      <Pressable onPress={onPress} style={({ pressed }) => [styles.card, style, pressed && styles.pressed]}>
         {children}
       </Pressable>
     )
@@ -58,44 +57,98 @@ export function Card({ children, style, onPress }: { children: ReactNode; style?
   return <View style={[styles.card, style]}>{children}</View>
 }
 
+type ButtonVariant = 'primary' | 'secondary' | 'danger' | 'ghost'
+
+const BUTTON_COLORS: Record<ButtonVariant, { bg: string; fg: string }> = {
+  primary: { bg: color.primary, fg: '#FFFFFF' },
+  secondary: { bg: color.primarySoft, fg: color.primary },
+  danger: { bg: color.dangerSoft, fg: color.danger },
+  ghost: { bg: 'transparent', fg: color.primary },
+}
+
 export function Button({
   title,
   onPress,
   variant = 'primary',
+  icon,
+  haptic = variant === 'primary',
   disabled,
   loading,
 }: {
   title: string
   onPress: () => void
-  variant?: 'primary' | 'secondary' | 'danger'
+  variant?: ButtonVariant
+  icon?: IoniconName
+  /** Light impact on press; defaults to true for primary buttons. */
+  haptic?: boolean
   disabled?: boolean
   loading?: boolean
 }) {
-  const bg = variant === 'primary' ? colors.primary : variant === 'danger' ? colors.danger : colors.card
-  const fg = variant === 'secondary' ? colors.text : '#fff'
+  const { bg, fg } = BUTTON_COLORS[variant]
+  const inactive = disabled || loading
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={title}
-      onPress={onPress}
-      disabled={disabled || loading}
+      accessibilityState={{ disabled: !!inactive, busy: !!loading }}
+      onPress={() => {
+        if (haptic) void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => undefined)
+        onPress()
+      }}
+      disabled={inactive}
       style={({ pressed }) => [
         styles.button,
-        { backgroundColor: bg, borderColor: variant === 'secondary' ? colors.border : bg },
-        (disabled || loading) && { opacity: 0.5 },
-        pressed && { opacity: 0.8 },
+        { backgroundColor: bg },
+        inactive && { opacity: 0.5 },
+        pressed && styles.pressed,
       ]}
     >
-      {loading ? <ActivityIndicator color={fg} /> : <Text style={[styles.buttonText, { color: fg }]}>{title}</Text>}
+      {loading ? (
+        <ActivityIndicator color={fg} />
+      ) : (
+        <View style={styles.buttonInner}>
+          {icon ? <Ionicons name={icon} size={20} color={fg} /> : null}
+          <Text style={[styles.buttonText, { color: fg }]}>{title}</Text>
+        </View>
+      )}
     </Pressable>
   )
 }
 
-export function Field({ label, ...input }: { label: string } & TextInputProps) {
+export function Field({ label, secure, ...input }: { label: string; secure?: boolean } & TextInputProps) {
+  const [hidden, setHidden] = useState(true)
+  const [focused, setFocused] = useState(false)
   return (
     <View style={styles.field}>
       <Text style={styles.label}>{label}</Text>
-      <TextInput accessibilityLabel={label} placeholderTextColor="#9aa4b1" style={styles.input} {...input} />
+      <View style={[styles.inputWrap, focused && styles.inputFocused]}>
+        <TextInput
+          accessibilityLabel={label}
+          placeholderTextColor="#A3AAB8"
+          style={styles.input}
+          {...input}
+          secureTextEntry={secure ? hidden : input.secureTextEntry}
+          onFocus={(e) => {
+            setFocused(true)
+            input.onFocus?.(e)
+          }}
+          onBlur={(e) => {
+            setFocused(false)
+            input.onBlur?.(e)
+          }}
+        />
+        {secure ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={hidden ? 'Hiện mật khẩu' : 'Ẩn mật khẩu'}
+            hitSlop={10}
+            onPress={() => setHidden((h) => !h)}
+            style={styles.eye}
+          >
+            <Ionicons name={hidden ? 'eye-outline' : 'eye-off-outline'} size={20} color={color.muted} />
+          </Pressable>
+        ) : null}
+      </View>
     </View>
   )
 }
@@ -103,9 +156,10 @@ export function Field({ label, ...input }: { label: string } & TextInputProps) {
 export function ErrorText({ children }: { children: ReactNode }) {
   if (!children) return null
   return (
-    <Text accessibilityRole="alert" style={styles.error}>
-      {children}
-    </Text>
+    <View accessibilityRole="alert" style={styles.error}>
+      <Ionicons name="alert-circle" size={18} color={color.danger} />
+      <Text style={styles.errorText}>{children}</Text>
+    </View>
   )
 }
 
@@ -113,45 +167,49 @@ export function Muted({ children }: { children: ReactNode }) {
   return <Text style={styles.muted}>{children}</Text>
 }
 
-export function Loading({ label = 'Loading…' }: { label?: string }) {
+export function Loading({ label = 'Đang tải…' }: { label?: string }) {
   return (
     <View style={styles.center}>
-      <ActivityIndicator />
+      <ActivityIndicator color={color.primary} />
       <Text style={styles.muted}>{label}</Text>
     </View>
   )
 }
 
-const STATUS_COLORS: Record<string, string> = {
-  PENDING: colors.warning,
-  CONFIRMED: colors.warning,
-  ASSIGNED: colors.primary,
-  PICKED_UP: '#7456d8',
-  IN_TRANSIT: '#7456d8',
-  DELIVERED: colors.success,
-  FAILED: colors.danger,
-  CANCELLED: colors.muted,
-  AVAILABLE: colors.success,
-  UNAVAILABLE: colors.muted,
+const TONES = {
+  warning: { fg: color.warning, bg: color.warningSoft },
+  primary: { fg: color.primary, bg: color.primarySoft },
+  success: { fg: color.success, bg: color.successSoft },
+  danger: { fg: color.danger, bg: color.dangerSoft },
+  muted: { fg: color.muted, bg: '#EEF0F3' },
 }
 
-/** Customer-friendly wording for order statuses. */
-export const STATUS_LABELS: Record<string, string> = {
-  PENDING: 'Finding a driver',
-  CONFIRMED: 'Re-assigning driver',
-  ASSIGNED: 'Driver assigned',
-  PICKED_UP: 'Picked up',
-  IN_TRANSIT: 'On the way',
-  DELIVERED: 'Delivered',
-  FAILED: 'Delivery failed',
-  CANCELLED: 'Cancelled',
+const STATUS_TONE: Record<string, keyof typeof TONES> = {
+  PENDING: 'warning',
+  CONFIRMED: 'warning',
+  SEARCHING_DRIVER: 'warning',
+  ASSIGNED: 'primary',
+  PICKED_UP: 'primary',
+  IN_TRANSIT: 'primary',
+  DELIVERED: 'success',
+  FAILED: 'danger',
+  CANCELLED: 'muted',
+  UNASSIGNED: 'muted',
 }
 
-export function StatusBadge({ status }: { status: string }) {
-  const color = STATUS_COLORS[status] ?? colors.muted
+export function StatusBadge({
+  status,
+  kind,
+  redelivering,
+}: {
+  status: string
+  kind: 'order' | 'assignment'
+  redelivering?: boolean
+}) {
+  const tone = TONES[STATUS_TONE[status] ?? 'muted']
   return (
-    <View style={[styles.badge, { backgroundColor: `${color}22` }]}>
-      <Text style={[styles.badgeText, { color }]}>{STATUS_LABELS[status] ?? status}</Text>
+    <View style={[styles.badge, { backgroundColor: tone.bg }]}>
+      <Text style={[styles.badgeText, { color: tone.fg }]}>{statusLabel(status, kind, { redelivering })}</Text>
     </View>
   )
 }
@@ -165,35 +223,60 @@ export function Row({ label, value }: { label: string; value: ReactNode }) {
   )
 }
 
-export function formatMoney(value: number | null | undefined): string {
-  if (value === null || value === undefined) return '—'
-  return `${Math.round(value).toLocaleString('en-US')} ₫`
-}
-
-export function formatDateTime(iso: string | null | undefined): string {
-  if (!iso) return '—'
-  const d = new Date(iso)
-  if (Number.isNaN(d.getTime())) return '—'
-  return `${d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short' })} ${d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}`
+export function SectionTitle({ title, action }: { title: string; action?: { label: string; onPress: () => void } }) {
+  return (
+    <View style={styles.sectionRow}>
+      <Text style={styles.sectionTitle}>{title}</Text>
+      {action ? (
+        <Pressable accessibilityRole="button" hitSlop={8} onPress={action.onPress}>
+          <Text style={styles.sectionAction}>{action.label}</Text>
+        </Pressable>
+      ) : null}
+    </View>
+  )
 }
 
 export const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.bg },
-  screenContent: { padding: 16, gap: 12, paddingBottom: 40 },
-  card: { backgroundColor: colors.card, borderRadius: 12, padding: 14, borderWidth: 1, borderColor: colors.border, gap: 6 },
-  button: { height: 48, borderRadius: 10, alignItems: 'center', justifyContent: 'center', borderWidth: 1, paddingHorizontal: 16 },
-  buttonText: { fontSize: 16, fontWeight: '600' },
+  screen: { flex: 1, backgroundColor: color.bg },
+  screenContent: { padding: space.lg, gap: space.md, paddingBottom: 40 },
+  card: { backgroundColor: color.card, borderRadius: radius.lg, padding: space.lg, gap: space.sm, ...shadow.card },
+  pressed: { opacity: 0.85, transform: [{ scale: 0.99 }] },
+  button: { height: 50, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center', paddingHorizontal: space.lg },
+  buttonInner: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
+  buttonText: { fontSize: 16, fontFamily: font.semibold },
   field: { gap: 6 },
-  label: { fontSize: 13, fontWeight: '600', color: '#344050' },
-  input: { height: 46, borderWidth: 1, borderColor: colors.border, borderRadius: 10, paddingHorizontal: 12, backgroundColor: '#fff', fontSize: 16, color: colors.text },
-  error: { color: colors.danger, backgroundColor: '#fdecec', padding: 10, borderRadius: 8, overflow: 'hidden' },
-  muted: { color: colors.muted, fontSize: 14 },
-  center: { padding: 32, alignItems: 'center', gap: 8 },
-  badge: { alignSelf: 'flex-start', paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999 },
-  badgeText: { fontSize: 12, fontWeight: '700' },
-  row: { flexDirection: 'row', justifyContent: 'space-between', gap: 12, paddingVertical: 4 },
-  rowLabel: { color: colors.muted, fontSize: 14 },
-  rowValue: { color: colors.text, fontSize: 14, fontWeight: '500', flexShrink: 1, textAlign: 'right' },
-  title: { fontSize: 18, fontWeight: '700', color: colors.text },
-  subtitle: { fontSize: 14, color: colors.muted },
+  label: { fontSize: 13, fontFamily: font.semibold, color: color.text },
+  inputWrap: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    height: 50,
+    borderWidth: 1,
+    borderColor: color.border,
+    borderRadius: radius.md,
+    backgroundColor: color.card,
+  },
+  inputFocused: { borderColor: color.primary },
+  input: { flex: 1, height: '100%', paddingHorizontal: space.md + 2, fontSize: 16, fontFamily: font.regular, color: color.text },
+  eye: { paddingHorizontal: space.md },
+  error: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.sm,
+    backgroundColor: color.dangerSoft,
+    padding: space.md,
+    borderRadius: radius.sm,
+  },
+  errorText: { flex: 1, color: color.danger, fontSize: 14, fontFamily: font.medium },
+  muted: { color: color.muted, fontSize: 14, fontFamily: font.regular },
+  center: { padding: 32, alignItems: 'center', gap: space.sm },
+  badge: { alignSelf: 'flex-start', paddingHorizontal: 10, paddingVertical: 4, borderRadius: radius.pill },
+  badgeText: { fontSize: 12, fontFamily: font.semibold },
+  row: { flexDirection: 'row', justifyContent: 'space-between', gap: space.md, paddingVertical: space.xs },
+  rowLabel: { color: color.muted, fontSize: 14, fontFamily: font.regular },
+  rowValue: { color: color.text, fontSize: 14, fontFamily: font.medium, flexShrink: 1, textAlign: 'right' },
+  title: { fontSize: 18, fontFamily: font.bold, color: color.text },
+  subtitle: { fontSize: 14, fontFamily: font.regular, color: color.muted },
+  sectionRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: space.sm },
+  sectionTitle: { fontSize: 16, fontFamily: font.bold, color: color.text },
+  sectionAction: { fontSize: 14, fontFamily: font.semibold, color: color.primary },
 })

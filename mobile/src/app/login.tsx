@@ -32,7 +32,7 @@ export default function LoginScreen() {
   }
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: colors.navy }}>
+    <SafeAreaView style={{ flex: 1, backgroundColor: colors.primaryDark }}>
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <View style={local.hero}>
           <Text style={local.brand}>RelayOps</Text>

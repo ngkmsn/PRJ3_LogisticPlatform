@@ -30,7 +30,7 @@ export default function TrackDriver() {
         <Card>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: 6 }}>
             <Text style={{ fontWeight: '700', fontSize: 16 }}>{t.driverName ?? 'Your driver'}</Text>
-            <StatusBadge status={t.orderStatus} />
+            <StatusBadge status={t.orderStatus} kind="order" />
           </View>
           <Muted>
             Last update {formatDateTime(t.updatedAt)}

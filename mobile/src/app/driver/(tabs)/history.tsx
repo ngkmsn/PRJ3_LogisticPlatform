@@ -6,17 +6,17 @@ import type { AssignmentStatus } from '../../../api/types'
 import { DriverOrderCard } from '../../../components/DriverOrderCard'
 import { FilterChips, type ChipOption } from '../../../components/FilterChips'
 import { nextPageParam, PagedList } from '../../../components/PagedList'
-import { STATUS_LABELS } from '../../../components/ui'
+import { statusLabel } from '../../../copy/vi'
 
 const PAGE_SIZE = 10
 
 const FILTERS: ChipOption<AssignmentStatus>[] = [
   { label: 'All' },
-  { value: 'DELIVERED', label: STATUS_LABELS.DELIVERED },
-  { value: 'FAILED', label: STATUS_LABELS.FAILED },
-  { value: 'CANCELLED', label: STATUS_LABELS.CANCELLED },
-  { value: 'ASSIGNED', label: STATUS_LABELS.ASSIGNED },
-  { value: 'IN_TRANSIT', label: STATUS_LABELS.IN_TRANSIT },
+  { value: 'DELIVERED', label: statusLabel('DELIVERED', 'assignment') },
+  { value: 'FAILED', label: statusLabel('FAILED', 'assignment') },
+  { value: 'CANCELLED', label: statusLabel('CANCELLED', 'assignment') },
+  { value: 'ASSIGNED', label: statusLabel('ASSIGNED', 'assignment') },
+  { value: 'IN_TRANSIT', label: statusLabel('IN_TRANSIT', 'assignment') },
 ]
 
 export default function DriverHistory() {

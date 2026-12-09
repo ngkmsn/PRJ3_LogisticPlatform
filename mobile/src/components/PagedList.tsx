@@ -2,26 +2,15 @@ import type { InfiniteData, UseInfiniteQueryResult } from '@tanstack/react-query
 import type { ReactElement } from 'react'
 import { ActivityIndicator, FlatList, RefreshControl, StyleSheet, Text, View } from 'react-native'
 import type { Paged } from '../api/types'
-import { ErrorText, Loading, Muted, styles } from './ui'
+import { color } from '../theme/tokens'
+import { EmptyState } from './EmptyState'
+import { uniqueByKey } from './paging'
+import { SkeletonList } from './Skeleton'
+import type { IoniconName } from './tabIcon'
+import { ErrorText, Muted, styles } from './ui'
 
-/** Next page index for a Spring-style page, or undefined on the last page. */
-export function nextPageParam(last: Paged<unknown>): number | undefined {
-  return last.page + 1 < last.totalPages ? last.page + 1 : undefined
-}
-
-/**
- * Items of all loaded pages, first copy of each key kept. Offset pages shift when a new item is
- * created while the user scrolls, so the next page can repeat the last item of the previous one.
- */
-export function uniqueByKey<T>(pages: T[][], keyOf: (item: T) => string): T[] {
-  const seen = new Set<string>()
-  return pages.flat().filter((item) => {
-    const key = keyOf(item)
-    if (seen.has(key)) return false
-    seen.add(key)
-    return true
-  })
-}
+// Pure helpers live in ./paging so tests can import them without native modules.
+export { nextPageParam, uniqueByKey } from './paging'
 
 /** Infinite-scroll list over a paged endpoint: loads the next page near the bottom, pull to refresh. */
 export function PagedList<T>({
@@ -31,6 +20,7 @@ export function PagedList<T>({
   noun,
   nounPlural = `${noun}s`,
   emptyText,
+  emptyIcon = 'file-tray-outline',
 }: {
   query: UseInfiniteQueryResult<InfiniteData<Paged<T>, unknown>>
   renderItem: (item: T) => ReactElement
@@ -39,8 +29,9 @@ export function PagedList<T>({
   noun: string
   nounPlural?: string
   emptyText: string
+  emptyIcon?: IoniconName
 }) {
-  if (query.isPending) return <Loading />
+  if (query.isPending) return <SkeletonList count={4} />
   if (query.isError) {
     return (
       <View style={{ padding: 16 }}>
@@ -59,13 +50,15 @@ export function PagedList<T>({
       renderItem={({ item }) => renderItem(item)}
       contentContainerStyle={local.list}
       ItemSeparatorComponent={Separator}
-      ListHeaderComponent={<Muted>{total === 1 ? `1 ${noun}` : `${total} ${nounPlural}`}</Muted>}
-      ListEmptyComponent={<Muted>{emptyText}</Muted>}
+      ListHeaderComponent={
+        items.length > 0 ? <Muted>{total === 1 ? `1 ${noun}` : `${total} ${nounPlural}`}</Muted> : undefined
+      }
+      ListEmptyComponent={<EmptyState icon={emptyIcon} title={emptyText} />}
       ListFooterComponent={
         query.isFetchingNextPage ? (
-          <ActivityIndicator style={{ marginVertical: 16 }} />
+          <ActivityIndicator color={color.primary} style={{ marginVertical: 16 }} />
         ) : items.length > 0 && !query.hasNextPage ? (
-          <Text style={[styles.muted, local.end]}>You&apos;ve reached the end</Text>
+          <Text style={[styles.muted, local.end]}>Đã hiển thị tất cả</Text>
         ) : undefined
       }
       onEndReachedThreshold={0.4}
@@ -73,7 +66,11 @@ export function PagedList<T>({
         if (query.hasNextPage && !query.isFetchingNextPage) void query.fetchNextPage()
       }}
       refreshControl={
-        <RefreshControl refreshing={query.isRefetching && !query.isFetchingNextPage} onRefresh={() => void query.refetch()} />
+        <RefreshControl
+          tintColor={color.primary}
+          refreshing={query.isRefetching && !query.isFetchingNextPage}
+          onRefresh={() => void query.refetch()}
+        />
       }
     />
   )

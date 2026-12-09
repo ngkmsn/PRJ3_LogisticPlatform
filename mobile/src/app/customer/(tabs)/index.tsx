@@ -5,15 +5,16 @@ import { listMyOrders } from '../../../api/endpoints'
 import type { OrderStatus } from '../../../api/types'
 import { useAuth } from '../../../auth/AuthContext'
 import { OrderCard } from '../../../components/OrderCard'
-import { Button, colors, ErrorText, Loading, Muted, Screen, STATUS_LABELS, styles } from '../../../components/ui'
+import { Button, colors, ErrorText, Loading, Muted, Screen, styles } from '../../../components/ui'
+import { statusLabel } from '../../../copy/vi'
 
 /** Statuses summarised on the home screen; each tile opens the Orders tab filtered to it. */
 const SUMMARY: { status?: OrderStatus; label: string; color: string }[] = [
-  { status: 'PENDING', label: STATUS_LABELS.PENDING, color: colors.warning },
-  { status: 'ASSIGNED', label: STATUS_LABELS.ASSIGNED, color: colors.primary },
-  { status: 'PICKED_UP', label: STATUS_LABELS.PICKED_UP, color: '#7456d8' },
-  { status: 'IN_TRANSIT', label: STATUS_LABELS.IN_TRANSIT, color: '#7456d8' },
-  { status: 'DELIVERED', label: STATUS_LABELS.DELIVERED, color: colors.success },
+  { status: 'PENDING', label: statusLabel('PENDING', 'order'), color: colors.warning },
+  { status: 'ASSIGNED', label: statusLabel('ASSIGNED', 'order'), color: colors.primary },
+  { status: 'PICKED_UP', label: statusLabel('PICKED_UP', 'order'), color: '#7456d8' },
+  { status: 'IN_TRANSIT', label: statusLabel('IN_TRANSIT', 'order'), color: '#7456d8' },
+  { status: 'DELIVERED', label: statusLabel('DELIVERED', 'order'), color: colors.success },
 ]
 
 const RECENT = 3

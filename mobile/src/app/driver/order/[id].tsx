@@ -60,7 +60,7 @@ export default function DriverOrderDetail() {
       <Card>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: 6 }}>
           <Text style={styles.title}>{order.orderNumber}</Text>
-          <StatusBadge status={order.status} />
+          <StatusBadge status={order.status} kind="assignment" />
         </View>
         <Row label="Recipient" value={order.recipientName} />
         <Row label="Phone" value={order.recipientPhone} />

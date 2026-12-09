@@ -1,4 +1,4 @@
-import { nextPageParam, uniqueByKey } from './PagedList'
+import { nextPageParam, uniqueByKey } from './paging'
 
 describe('uniqueByKey', () => {
   it('drops an item repeated at the top of the next page after the list shifted', () => {
