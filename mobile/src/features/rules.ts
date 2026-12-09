@@ -4,14 +4,22 @@ import type { AssignmentStatus, CreateOrderBody, OrderStatus } from '../api/type
 // ---- Driver delivery flow ----
 
 const NEXT_ACTION: Partial<Record<AssignmentStatus, { action: DriverAction; label: string }>> = {
-  ASSIGNED: { action: 'pickup', label: 'Confirm pickup' },
-  PICKED_UP: { action: 'start-transit', label: 'Start delivery' },
-  IN_TRANSIT: { action: 'deliver', label: 'Mark as delivered' },
+  ASSIGNED: { action: 'pickup', label: 'Đã lấy hàng' },
+  PICKED_UP: { action: 'start-transit', label: 'Bắt đầu giao' },
+  IN_TRANSIT: { action: 'deliver', label: 'Đã giao' },
 }
 
 /** The single forward step a driver can take for an assignment, or null when finished. */
 export function nextDriverAction(status: AssignmentStatus): { action: DriverAction; label: string } | null {
   return NEXT_ACTION[status] ?? null
+}
+
+/** Request body for a driver step; same shapes the order screen has always sent. */
+export function driverActionBody(action: DriverAction, notes: string, failureReason?: string): Record<string, string> {
+  if (action === 'fail') return { failureReason: failureReason ?? '', notes }
+  // Stored by the backend as the proof-of-delivery text, not shown in the app.
+  if (action === 'deliver') return { notes, proofOfDelivery: 'Delivered via mobile app' }
+  return notes ? { notes } : {}
 }
 
 /** A failed delivery can be reported once the parcel is picked up. */

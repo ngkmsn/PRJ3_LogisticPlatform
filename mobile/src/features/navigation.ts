@@ -57,6 +57,7 @@ export function regionFor(points: LatLng[]) {
   }
 }
 
+/** "850 m" / "10,2 km" (Vietnamese decimal comma). */
 export function formatDistance(meters: number): string {
-  return meters < 1000 ? `${Math.round(meters)} m` : `${(meters / 1000).toFixed(1)} km`
+  return meters < 1000 ? `${Math.round(meters)} m` : `${(meters / 1000).toFixed(1).replace('.', ',')} km`
 }

@@ -114,6 +114,22 @@ export interface DriverOrderDto {
   createdAt: string
 }
 
+export type DeliveryOutcome = 'DELIVERED' | 'FAILED'
+
+/** One finished delivery attempt from `my-deliveries`; kept even after a failed order is reassigned. */
+export interface DriverDeliveryDto {
+  orderId: string
+  orderNumber: string
+  deliveryAddress: string
+  outcome: DeliveryOutcome
+  finishedAt: string
+  pickedUpAt?: string
+  totalAmount: number
+  /** Failure code, e.g. CUSTOMER_UNAVAILABLE (FAILED rows only). */
+  failureReason?: string
+  failureNotes?: string
+}
+
 export type Availability = 'AVAILABLE' | 'UNAVAILABLE'
 
 export interface DriverAvailabilityDto {

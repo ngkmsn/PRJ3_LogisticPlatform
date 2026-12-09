@@ -1,22 +1,21 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useLocalSearchParams } from 'expo-router'
 import { useState } from 'react'
-import { Linking, Platform, Text, View } from 'react-native'
-import { findDriverOrder, runDriverAction } from '../../../api/endpoints'
+import { Linking, Platform, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import { findDriverOrder, runDriverAction, type DriverAction } from '../../../api/endpoints'
+import { EmptyState } from '../../../components/EmptyState'
 import { RouteMap } from '../../../components/RouteMap'
-import { Button, Card, ErrorText, Field, formatMoney, Loading, Muted, Row, Screen, StatusBadge, styles } from '../../../components/ui'
+import { Sheet } from '../../../components/Sheet'
+import { Button, Card, ErrorText, Field, Loading, Muted, Row, Screen, StatusBadge } from '../../../components/ui'
+import { FAILURE_REASONS, formatMoney } from '../../../copy/vi'
 import { mapsUrl, navigationTarget, showsRoute } from '../../../features/navigation'
-import { canReportFailure, nextDriverAction } from '../../../features/rules'
-
-const FAILURE_REASONS = [
-  ['CUSTOMER_UNAVAILABLE', 'Customer not available'],
-  ['WRONG_ADDRESS', 'Wrong address'],
-  ['CUSTOMER_REFUSED', 'Customer refused'],
-  ['DAMAGED_PACKAGE', 'Package damaged'],
-] as const
+import { canReportFailure, driverActionBody, nextDriverAction } from '../../../features/rules'
+import { color, font, shadow, space } from '../../../theme/tokens'
 
 export default function DriverOrderDetail() {
   const { id } = useLocalSearchParams<{ id: string }>()
+  const insets = useSafeAreaInsets()
   const queryClient = useQueryClient()
   const orders = useQuery({ queryKey: ['driver-orders', 'detail', id], queryFn: () => findDriverOrder(id), refetchInterval: 10_000 })
   const [busy, setBusy] = useState(false)
@@ -25,97 +24,136 @@ export default function DriverOrderDetail() {
   const [failing, setFailing] = useState(false)
 
   if (orders.isPending) return <Loading />
-  if (orders.isError) return <Screen><ErrorText>{orders.error.message}</ErrorText></Screen>
-
-  const order = orders.data
-  if (!order) {
+  if (orders.isError) {
     return (
-      <Screen>
-        <Muted>This order is no longer assigned to you.</Muted>
+      <Screen onRefresh={() => void orders.refetch()}>
+        <ErrorText>{orders.error.message}</ErrorText>
       </Screen>
     )
   }
 
+  const order = orders.data
+  if (!order) {
+    return <EmptyState icon="swap-horizontal-outline" title="Đơn này không còn được giao cho bạn" />
+  }
+
   const next = nextDriverAction(order.status)
+  const canFail = canReportFailure(order.status)
   const target = navigationTarget(order)
 
-  async function run(action: Parameters<typeof runDriverAction>[1], body: Record<string, string>) {
+  async function run(action: DriverAction, failureReason?: string) {
     setBusy(true)
     setError(null)
     try {
-      await runDriverAction(id, action, body)
+      await runDriverAction(id, action, driverActionBody(action, notes, failureReason))
       setNotes('')
       setFailing(false)
-      await queryClient.invalidateQueries({ queryKey: ['driver-orders'] })
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Action failed')
-      await queryClient.invalidateQueries({ queryKey: ['driver-orders'] })
+      setError(e instanceof Error ? e.message : 'Không thực hiện được thao tác')
     } finally {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['driver-orders'] }),
+        queryClient.invalidateQueries({ queryKey: ['driver-deliveries'] }),
+      ])
       setBusy(false)
     }
   }
 
   return (
-    <Screen refreshing={orders.isRefetching} onRefresh={() => void orders.refetch()}>
-      <Card>
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: 6 }}>
-          <Text style={styles.title}>{order.orderNumber}</Text>
-          <StatusBadge status={order.status} kind="assignment" />
-        </View>
-        <Row label="Recipient" value={order.recipientName} />
-        <Row label="Phone" value={order.recipientPhone} />
-        {order.pickupAddress ? <Row label="Pickup" value={order.pickupAddress} /> : null}
-        <Row label="Deliver to" value={order.deliveryAddress} />
-        <Row label="Collect" value={formatMoney(order.totalAmount)} />
-        {order.notes ? <Row label="Notes" value={order.notes} /> : null}
-      </Card>
-
-      {showsRoute(order.status) ? <RouteMap orderId={order.orderId} /> : null}
-
-      {target ? (
-        <Button
-          title={target.kind === 'pickup' ? 'Navigate to pickup' : 'Navigate to customer'}
-          onPress={() => Linking.openURL(mapsUrl(target.address, Platform.OS))}
-        />
-      ) : null}
-      <Button title={`Call ${order.recipientName}`} variant="secondary" onPress={() => Linking.openURL(`tel:${order.recipientPhone}`)} />
-
-      {next || canReportFailure(order.status) ? (
-        <Field label="Note for this step (optional)" value={notes} onChangeText={setNotes} />
-      ) : null}
-
-      <ErrorText>{error}</ErrorText>
-
-      {next && (
-        <Button
-          title={next.label}
-          loading={busy}
-          onPress={() =>
-            run(next.action, next.action === 'deliver' ? { notes, proofOfDelivery: 'Delivered via mobile app' } : notes ? { notes } : {})
-          }
-        />
-      )}
-
-      {canReportFailure(order.status) && !failing && (
-        <Button title="Delivery failed" variant="danger" onPress={() => setFailing(true)} disabled={busy} />
-      )}
-      {failing && (
+    <View style={local.root}>
+      <ScrollView
+        style={local.root}
+        contentContainerStyle={local.content}
+        keyboardShouldPersistTaps="handled"
+        refreshControl={
+          <RefreshControl refreshing={orders.isRefetching} onRefresh={() => void orders.refetch()} tintColor={color.primary} />
+        }
+      >
         <Card>
-          <Text style={{ fontWeight: '700' }}>Why did the delivery fail?</Text>
-          {FAILURE_REASONS.map(([code, label]) => (
-            <Button
-              key={code}
-              title={label}
-              variant="secondary"
-              disabled={busy}
-              onPress={() => run('fail', { failureReason: code, notes })}
-            />
-          ))}
-          <Button title="Back" variant="secondary" onPress={() => setFailing(false)} />
+          <View style={local.top}>
+            <Text style={local.number}>#{order.orderNumber}</Text>
+            <StatusBadge status={order.status} kind="assignment" />
+          </View>
+          <Text style={local.amount}>Thu {formatMoney(order.totalAmount)}</Text>
         </Card>
-      )}
 
-      {!next && !canReportFailure(order.status) && <Muted>This delivery is finished.</Muted>}
-    </Screen>
+        <Card>
+          <Text style={local.group}>Người nhận</Text>
+          <Row label="Họ tên" value={order.recipientName} />
+          <Row label="Số điện thoại" value={order.recipientPhone} />
+          {order.pickupAddress ? <Row label="Điểm lấy hàng" value={order.pickupAddress} /> : null}
+          <Row label="Giao đến" value={order.deliveryAddress} />
+          {order.notes ? <Row label="Ghi chú" value={order.notes} /> : null}
+        </Card>
+
+        {showsRoute(order.status) ? <RouteMap orderId={order.orderId} /> : null}
+
+        {target ? (
+          <Button
+            title={target.kind === 'pickup' ? 'Dẫn đường đến điểm lấy hàng' : 'Dẫn đường đến khách'}
+            icon="navigate-outline"
+            variant="secondary"
+            onPress={() => void Linking.openURL(mapsUrl(target.address, Platform.OS))}
+          />
+        ) : null}
+        <Button
+          title={`Gọi ${order.recipientName}`}
+          icon="call-outline"
+          variant="secondary"
+          onPress={() => void Linking.openURL(`tel:${order.recipientPhone}`)}
+        />
+
+        {next || canFail ? (
+          <Field label="Ghi chú cho bước này (không bắt buộc)" value={notes} onChangeText={setNotes} />
+        ) : (
+          <Muted>Chuyến giao này đã kết thúc.</Muted>
+        )}
+
+        <ErrorText>{failing ? null : error}</ErrorText>
+      </ScrollView>
+
+      {next || canFail ? (
+        <View style={[local.footer, { paddingBottom: insets.bottom + space.md }]}>
+          {canFail ? (
+            <View style={local.footerSide}>
+              <Button title="Giao thất bại" variant="danger" disabled={busy} onPress={() => setFailing(true)} />
+            </View>
+          ) : null}
+          {next ? (
+            <View style={local.footerMain}>
+              <Button title={next.label} loading={busy && !failing} disabled={busy} onPress={() => void run(next.action)} />
+            </View>
+          ) : null}
+        </View>
+      ) : null}
+
+      <Sheet visible={failing} onClose={() => !busy && setFailing(false)} title="Vì sao giao không thành công?">
+        <Field label="Ghi chú (không bắt buộc)" value={notes} onChangeText={setNotes} />
+        {FAILURE_REASONS.map((r) => (
+          <Button key={r.code} title={r.label} variant="secondary" disabled={busy} onPress={() => void run('fail', r.code)} />
+        ))}
+        <ErrorText>{failing ? error : null}</ErrorText>
+        <Button title="Quay lại" variant="ghost" disabled={busy} onPress={() => setFailing(false)} />
+      </Sheet>
+    </View>
   )
 }
+
+const local = StyleSheet.create({
+  root: { flex: 1, backgroundColor: color.bg },
+  content: { padding: space.lg, gap: space.md, paddingBottom: space.xxl },
+  top: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: space.sm },
+  number: { flexShrink: 1, fontSize: 18, fontFamily: font.bold, color: color.text },
+  amount: { fontSize: 15, fontFamily: font.semibold, color: color.muted },
+  group: { fontSize: 13, fontFamily: font.semibold, color: color.muted },
+  footer: {
+    flexDirection: 'row',
+    gap: space.sm,
+    paddingHorizontal: space.lg,
+    paddingTop: space.md,
+    backgroundColor: color.card,
+    ...shadow.card,
+  },
+  footerSide: { flex: 1 },
+  footerMain: { flex: 1.4 },
+})

@@ -74,6 +74,6 @@ describe('regionFor', () => {
 describe('formatDistance', () => {
   it('uses metres below one kilometre', () => {
     expect(formatDistance(850)).toBe('850 m')
-    expect(formatDistance(10244.7)).toBe('10.2 km')
+    expect(formatDistance(10244.7)).toBe('10,2 km')
   })
 })

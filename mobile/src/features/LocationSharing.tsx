@@ -51,7 +51,7 @@ export function LocationSharingProvider({ children }: { children: ReactNode }) {
       setLastSentAt(new Date())
       setError(null)
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Could not send location')
+      setError(e instanceof Error ? e.message : 'Không gửi được vị trí')
     }
   }, [])
 
@@ -72,7 +72,7 @@ export function LocationSharingProvider({ children }: { children: ReactNode }) {
     try {
       const permission = await Location.requestForegroundPermissionsAsync()
       if (permission.status !== 'granted') {
-        setError('Location permission is needed to share your position with customers.')
+        setError('Cần quyền vị trí để chia sẻ vị trí của bạn với khách hàng.')
         return
       }
       setError(null)
@@ -97,10 +97,10 @@ export function LocationSharingProvider({ children }: { children: ReactNode }) {
         const current = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced })
         await upload(current.coords, true)
       } catch {
-        setError('Waiting for a GPS signal…')
+        setError('Đang chờ tín hiệu GPS…')
       }
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Could not start location sharing')
+      setError(e instanceof Error ? e.message : 'Không bật được chia sẻ vị trí')
     } finally {
       starting.current = false
     }

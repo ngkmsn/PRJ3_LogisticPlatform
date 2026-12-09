@@ -1,51 +1,55 @@
 import { useQuery } from '@tanstack/react-query'
 import { useMemo } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
-import { listAllDriverOrders } from '../../../api/endpoints'
+import { listAllMyDeliveries } from '../../../api/endpoints'
 import { DailyBars } from '../../../components/DailyBars'
-import { Card, colors, ErrorText, formatMoney, Loading, Muted, Screen, styles } from '../../../components/ui'
+import { SkeletonList } from '../../../components/Skeleton'
+import { Card, ErrorText, Screen } from '../../../components/ui'
+import { formatMoney } from '../../../copy/vi'
 import { computeDriverStats } from '../../../features/driverStats'
+import { color, font, radius, space } from '../../../theme/tokens'
 
 export default function DriverStatsScreen() {
-  const orders = useQuery({ queryKey: ['driver-orders', 'all'], queryFn: listAllDriverOrders })
-  const stats = useMemo(() => (orders.data ? computeDriverStats(orders.data) : null), [orders.data])
+  // Same query as the "Chuyến" header, so both show the same numbers.
+  const deliveries = useQuery({ queryKey: ['driver-deliveries', 'all'], queryFn: listAllMyDeliveries, refetchInterval: 60_000 })
+  const stats = useMemo(() => (deliveries.data ? computeDriverStats(deliveries.data) : null), [deliveries.data])
 
-  if (orders.isPending) return <Loading />
-  if (orders.isError || !stats) {
+  if (deliveries.isPending) return <SkeletonList count={3} />
+  if (deliveries.isError || !stats) {
     return (
-      <Screen>
-        <ErrorText>{orders.error?.message ?? 'Could not load your deliveries.'}</ErrorText>
+      <Screen onRefresh={() => void deliveries.refetch()}>
+        <ErrorText>{deliveries.error?.message ?? 'Không tải được số liệu giao hàng.'}</ErrorText>
       </Screen>
     )
   }
 
   const { today, week, allTime } = stats
   return (
-    <Screen refreshing={orders.isRefetching} onRefresh={() => void orders.refetch()}>
+    <Screen refreshing={deliveries.isRefetching} onRefresh={() => void deliveries.refetch()}>
       <Card>
-        <Text style={styles.title}>Today</Text>
+        <Text style={local.group}>Hôm nay</Text>
         <View style={local.tiles}>
-          <Tile value={String(today.delivered)} label="Delivered" />
-          <Tile value={String(today.failed)} label="Failed" />
-          <Tile value={formatMoney(today.collected)} label="Cash collected" />
+          <Tile value={String(today.delivered)} label="Đã giao" />
+          <Tile value={String(today.failed)} label="Thất bại" />
+          <Tile value={formatMoney(today.collected)} label="Tiền thu hộ" />
         </View>
       </Card>
 
       <Card>
-        <Text style={styles.title}>Last 7 days</Text>
+        <Text style={local.group}>7 ngày qua</Text>
         <View style={local.tiles}>
-          <Tile value={String(week.delivered)} label="Delivered" />
-          <Tile value={week.successRate === null ? '—' : `${Math.round(week.successRate * 100)}%`} label="Success rate" />
-          <Tile value={week.avgDeliveryMinutes === null ? '—' : `${week.avgDeliveryMinutes} min`} label="Pickup → door" />
+          <Tile value={String(week.delivered)} label="Đã giao" />
+          <Tile value={week.successRate === null ? '—' : `${Math.round(week.successRate * 100)}%`} label="Tỷ lệ thành công" />
+          <Tile value={week.avgDeliveryMinutes === null ? '—' : `${week.avgDeliveryMinutes} phút`} label="Lấy hàng → giao" />
         </View>
         <DailyBars days={stats.days} />
       </Card>
 
       <Card>
-        <Text style={styles.title}>All time</Text>
-        <Muted>
-          {allTime.delivered} delivered · {allTime.failed} failed
-        </Muted>
+        <Text style={local.group}>Tổng cộng</Text>
+        <Text style={local.total}>
+          {allTime.delivered} đã giao · {allTime.failed} thất bại
+        </Text>
       </Card>
     </Screen>
   )
@@ -63,8 +67,10 @@ function Tile({ value, label }: { value: string; label: string }) {
 }
 
 const local = StyleSheet.create({
-  tiles: { flexDirection: 'row', gap: 8, marginVertical: 8 },
-  tile: { flex: 1, backgroundColor: colors.bg, borderRadius: 10, padding: 10 },
-  value: { fontSize: 20, fontWeight: '700', color: colors.text },
-  label: { fontSize: 12, color: colors.muted, marginTop: 2 },
+  group: { fontSize: 13, fontFamily: font.semibold, color: color.muted },
+  tiles: { flexDirection: 'row', gap: space.sm, marginVertical: space.sm },
+  tile: { flex: 1, backgroundColor: color.bg, borderRadius: radius.sm, padding: space.md - 2 },
+  value: { fontSize: 20, fontFamily: font.bold, color: color.text },
+  label: { fontSize: 12, fontFamily: font.regular, color: color.muted, marginTop: 2 },
+  total: { fontSize: 15, fontFamily: font.semibold, color: color.text },
 })

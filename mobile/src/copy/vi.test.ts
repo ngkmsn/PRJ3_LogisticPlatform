@@ -5,6 +5,7 @@ import {
   formatShortMoney,
   formatTime,
   statusLabel,
+  vehicleTypeLabel,
 } from './vi'
 
 describe('vi copy and formats', () => {
@@ -37,5 +38,16 @@ describe('vi copy and formats', () => {
   it('shortens money', () => {
     expect(formatShortMoney(520000)).toBe('520K')
     expect(formatShortMoney(1250000)).toBe('1,2Tr')
+  })
+})
+
+describe('vehicleTypeLabel', () => {
+  it('names known vehicle codes in Vietnamese and keeps free text', () => {
+    expect(vehicleTypeLabel('MOTORBIKE')).toBe('Xe máy')
+    expect(vehicleTypeLabel('motorcycle')).toBe('Xe máy')
+    expect(vehicleTypeLabel('TRUCK')).toBe('Xe tải')
+    expect(vehicleTypeLabel('Honda Wave')).toBe('Honda Wave')
+    expect(vehicleTypeLabel('SPACESHIP')).toBe('Khác')
+    expect(vehicleTypeLabel(null)).toBe('—')
   })
 })

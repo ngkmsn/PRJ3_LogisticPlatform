@@ -1,23 +1,34 @@
-import type { DriverOrderDto } from '../api/types'
+import type { DriverDeliveryDto } from '../api/types'
 import { computeDriverStats } from './driverStats'
 
 // Local-time dates, as the phone sees them.
 const at = (day: number, hour: number, minute = 0) => new Date(2026, 11, day, hour, minute).toISOString()
 const NOW = new Date(2026, 11, 9, 18, 0)
 
-const delivered = (day: number, amount = 100_000, pickedUpMinutesBefore = 30) =>
-  ({
-    status: 'DELIVERED',
-    totalAmount: amount,
-    deliveredAt: at(day, 12),
-    pickedUpAt: at(day, 12, -pickedUpMinutesBefore),
-  }) as unknown as DriverOrderDto
-const failed = (day: number) => ({ status: 'FAILED', totalAmount: 50_000, failedAt: at(day, 9) }) as unknown as DriverOrderDto
-const active = { status: 'IN_TRANSIT', totalAmount: 70_000 } as unknown as DriverOrderDto
+let seq = 0
+const delivered = (day: number, amount = 100_000, pickedUpMinutesBefore: number | null = 30): DriverDeliveryDto => ({
+  orderId: `o${++seq}`,
+  orderNumber: `ORD-${seq}`,
+  deliveryAddress: 'Hồ Gươm',
+  outcome: 'DELIVERED',
+  finishedAt: at(day, 12),
+  ...(pickedUpMinutesBefore === null ? {} : { pickedUpAt: at(day, 12, -pickedUpMinutesBefore) }),
+  totalAmount: amount,
+})
+const failed = (day: number): DriverDeliveryDto => ({
+  orderId: `o${++seq}`,
+  orderNumber: `ORD-${seq}`,
+  deliveryAddress: 'Hồ Gươm',
+  outcome: 'FAILED',
+  finishedAt: at(day, 9),
+  pickedUpAt: at(day, 8),
+  totalAmount: 50_000,
+  failureReason: 'CUSTOMER_UNAVAILABLE',
+})
 
 describe('computeDriverStats', () => {
-  const orders = [delivered(9, 120_000, 20), delivered(9, 80_000, 40), failed(9), delivered(7), failed(1), delivered(2), active]
-  const stats = computeDriverStats(orders, NOW)
+  const rows = [delivered(9, 120_000, 20), delivered(9, 80_000, 40), failed(9), delivered(7), failed(1), delivered(2)]
+  const stats = computeDriverStats(rows, NOW)
 
   it('counts today separately, with cash collected only from delivered orders', () => {
     expect(stats.today).toEqual({ delivered: 2, failed: 1, collected: 200_000 })
@@ -41,13 +52,34 @@ describe('computeDriverStats', () => {
     expect(stats.days[0].label).toBe('03/12')
   })
 
-  it('counts every finished delivery for the all-time total and ignores active ones', () => {
+  it('counts every row for the all-time total', () => {
     expect(stats.allTime).toEqual({ delivered: 4, failed: 2 })
   })
 
-  it('has no success rate or average when nothing finished this week', () => {
-    const empty = computeDriverStats([active], NOW)
+  it('reassigned failure still counts: a FAILED row is a failure for this driver', () => {
+    // my-deliveries keeps the failure even after the order was handed to another driver.
+    const s = computeDriverStats([delivered(9), failed(9)], NOW)
+    expect(s.week.failed).toBe(1)
+    expect(s.week.successRate).toBe(0.5)
+    expect(s.today.collected).toBe(100_000)
+  })
+
+  it('seeded instant pickup ignored: pickup and delivery in the same second are left out of the average', () => {
+    const s = computeDriverStats([delivered(9, 100_000, 0), delivered(9, 100_000, 40)], NOW)
+    expect(s.week.avgDeliveryMinutes).toBe(40)
+  })
+
+  it('skips deliveries under 30 seconds or without a pickup time in the average', () => {
+    const quick = { ...delivered(9), pickedUpAt: new Date(new Date(at(9, 12)).getTime() - 29_000).toISOString() }
+    const s = computeDriverStats([quick, delivered(9, 100_000, null), delivered(9, 100_000, 20)], NOW)
+    expect(s.week.avgDeliveryMinutes).toBe(20)
+    expect(s.week.delivered).toBe(3)
+  })
+
+  it('empty: no success rate or average', () => {
+    const empty = computeDriverStats([], NOW)
     expect(empty.week.successRate).toBeNull()
     expect(empty.week.avgDeliveryMinutes).toBeNull()
+    expect(empty.allTime).toEqual({ delivered: 0, failed: 0 })
   })
 })

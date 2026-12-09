@@ -71,3 +71,22 @@ export function formatShortMoney(value: number | null | undefined): string {
   if (value >= 1_000) return `${Math.floor(value / 1_000)}K`
   return String(Math.round(value))
 }
+
+const VEHICLE_TYPE_LABEL: Record<string, string> = {
+  MOTORBIKE: 'Xe máy',
+  MOTORCYCLE: 'Xe máy',
+  SCOOTER: 'Xe máy',
+  BICYCLE: 'Xe đạp',
+  CAR: 'Ô tô',
+  VAN: 'Xe tải nhỏ',
+  TRUCK: 'Xe tải',
+}
+
+/** Vehicle codes from the driver profile in Vietnamese; free text (e.g. "Honda Wave") is kept as typed. */
+export function vehicleTypeLabel(type: string | null | undefined): string {
+  const value = type?.trim()
+  if (!value) return '—'
+  const known = VEHICLE_TYPE_LABEL[value.toUpperCase()]
+  if (known) return known
+  return /^[A-Z_]+$/.test(value) ? 'Khác' : value
+}

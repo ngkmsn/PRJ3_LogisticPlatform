@@ -102,7 +102,7 @@ describe('LocationSharingProvider heartbeat', () => {
   it('sends nothing until a first position is known', async () => {
     mockedLocation.getCurrentPositionAsync.mockRejectedValue(new Error('no fix'))
     const { result } = await startSharing()
-    expect(result.current.error).toBe('Waiting for a GPS signal…')
+    expect(result.current.error).toBe('Đang chờ tín hiệu GPS…')
 
     await act(async () => {
       await jest.advanceTimersByTimeAsync(5 * 60_000)

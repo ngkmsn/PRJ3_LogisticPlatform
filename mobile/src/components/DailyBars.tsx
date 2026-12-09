@@ -1,9 +1,10 @@
 import { useState } from 'react'
 import { Pressable, StyleSheet, Text, View } from 'react-native'
 import type { DayBar } from '../features/driverStats'
+import { font } from '../theme/tokens'
 import { colors } from './ui'
 
-// Blue/red pass the colour-blind separation check; green/red does not (deuteranopia).
+// Brand blue/red pass the colour-blind separation check; green/red does not (deuteranopia).
 const DELIVERED = colors.primary
 const FAILED = colors.danger
 const CHART_HEIGHT = 140
@@ -17,11 +18,11 @@ export function DailyBars({ days }: { days: DayBar[] }) {
   return (
     <View>
       <View style={local.legend}>
-        <LegendItem color={DELIVERED} label="Delivered" />
-        <LegendItem color={FAILED} label="Failed" />
+        <LegendItem color={DELIVERED} label="Đã giao" />
+        <LegendItem color={FAILED} label="Thất bại" />
       </View>
       <Text style={local.readout} accessibilityLiveRegion="polite">
-        {day.isToday ? 'Today' : day.label}: {day.delivered} delivered · {day.failed} failed
+        {day.isToday ? 'Hôm nay' : day.label}: {day.delivered} đã giao · {day.failed} thất bại
       </Text>
       <View style={local.plot}>
         {days.map((d, i) => {
@@ -33,7 +34,7 @@ export function DailyBars({ days }: { days: DayBar[] }) {
               style={local.column}
               onPress={() => setSelected(i)}
               accessibilityRole="button"
-              accessibilityLabel={`${d.label}: ${d.delivered} delivered, ${d.failed} failed`}
+              accessibilityLabel={`${d.label}: ${d.delivered} đã giao, ${d.failed} thất bại`}
             >
               <View style={[local.track, i === selected && local.trackSelected]}>
                 {failedH > 0 ? (
@@ -44,7 +45,7 @@ export function DailyBars({ days }: { days: DayBar[] }) {
                   <View style={[local.bar, { height: deliveredH, backgroundColor: DELIVERED }, failedH === 0 && local.top]} />
                 ) : null}
               </View>
-              <Text style={[local.axis, i === selected && local.axisSelected]}>{d.isToday ? 'Today' : d.label}</Text>
+              <Text style={[local.axis, i === selected && local.axisSelected]}>{d.isToday ? 'Nay' : d.label}</Text>
             </Pressable>
           )
         })}
@@ -66,14 +67,14 @@ const local = StyleSheet.create({
   legend: { flexDirection: 'row', gap: 16, marginBottom: 4 },
   legendItem: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   swatch: { width: 10, height: 10, borderRadius: 2 },
-  legendText: { color: colors.muted, fontSize: 13 },
-  readout: { color: colors.text, fontWeight: '600', marginBottom: 8 },
+  legendText: { color: colors.muted, fontSize: 13, fontFamily: font.regular },
+  readout: { color: colors.text, fontFamily: font.semibold, marginBottom: 8 },
   plot: { flexDirection: 'row', alignItems: 'flex-end', borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border },
   column: { flex: 1, alignItems: 'center' },
   track: { height: CHART_HEIGHT, width: '70%', maxWidth: 28, justifyContent: 'flex-end', borderRadius: 4 },
-  trackSelected: { backgroundColor: '#eef3fe' },
+  trackSelected: { backgroundColor: colors.primarySoft },
   bar: { width: '100%' },
   top: { borderTopLeftRadius: 4, borderTopRightRadius: 4 },
-  axis: { color: colors.muted, fontSize: 11, marginTop: 4, marginBottom: 2 },
-  axisSelected: { color: colors.text, fontWeight: '700' },
+  axis: { color: colors.muted, fontSize: 11, fontFamily: font.regular, marginTop: 4, marginBottom: 2 },
+  axisSelected: { color: colors.text, fontFamily: font.bold },
 })

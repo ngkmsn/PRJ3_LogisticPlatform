@@ -1,10 +1,10 @@
-import { canCancel, canTrack, nextDriverAction, canReportFailure, validateOrderForm } from './rules'
+import { canCancel, canTrack, driverActionBody, nextDriverAction, canReportFailure, validateOrderForm } from './rules'
 
 describe('nextDriverAction', () => {
   it('walks a delivery forward one step at a time', () => {
-    expect(nextDriverAction('ASSIGNED')).toEqual({ action: 'pickup', label: 'Confirm pickup' })
-    expect(nextDriverAction('PICKED_UP')).toEqual({ action: 'start-transit', label: 'Start delivery' })
-    expect(nextDriverAction('IN_TRANSIT')).toEqual({ action: 'deliver', label: 'Mark as delivered' })
+    expect(nextDriverAction('ASSIGNED')).toEqual({ action: 'pickup', label: 'Đã lấy hàng' })
+    expect(nextDriverAction('PICKED_UP')).toEqual({ action: 'start-transit', label: 'Bắt đầu giao' })
+    expect(nextDriverAction('IN_TRANSIT')).toEqual({ action: 'deliver', label: 'Đã giao' })
   })
 
   it('offers nothing once the delivery is finished', () => {
@@ -18,6 +18,15 @@ describe('nextDriverAction', () => {
     expect(canReportFailure('PICKED_UP')).toBe(true)
     expect(canReportFailure('IN_TRANSIT')).toBe(true)
     expect(canReportFailure('DELIVERED')).toBe(false)
+  })
+})
+
+describe('driverActionBody', () => {
+  it('keeps the request bodies the backend already accepts', () => {
+    expect(driverActionBody('pickup', '')).toEqual({})
+    expect(driverActionBody('start-transit', 'gọi trước')).toEqual({ notes: 'gọi trước' })
+    expect(driverActionBody('deliver', '')).toEqual({ notes: '', proofOfDelivery: 'Delivered via mobile app' })
+    expect(driverActionBody('fail', 'x', 'WRONG_ADDRESS')).toEqual({ failureReason: 'WRONG_ADDRESS', notes: 'x' })
   })
 })
 
