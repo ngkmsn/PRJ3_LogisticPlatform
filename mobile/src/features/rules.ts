@@ -18,7 +18,7 @@ export function nextDriverAction(status: AssignmentStatus): { action: DriverActi
 export function driverActionBody(action: DriverAction, notes: string, failureReason?: string): Record<string, string> {
   if (action === 'fail') return { failureReason: failureReason ?? '', notes }
   // Stored by the backend as the proof-of-delivery text, not shown in the app.
-  if (action === 'deliver') return { notes, proofOfDelivery: 'Delivered via mobile app' }
+  if (action === 'deliver') return { notes, proofOfDelivery: 'Giao qua ứng dụng HUSTgo' }
   return notes ? { notes } : {}
 }
 

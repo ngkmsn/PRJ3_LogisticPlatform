@@ -24,6 +24,11 @@ function startOfDay(d: Date): Date {
   return new Date(d.getFullYear(), d.getMonth(), d.getDate())
 }
 
+/** Local calendar day of `d`; changes at the phone's midnight. */
+export function localDayKey(d: Date): string {
+  return dayKey(d)
+}
+
 function dayKey(d: Date): string {
   return `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`
 }

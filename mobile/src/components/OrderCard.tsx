@@ -16,19 +16,17 @@ export function OrderCard({
   order,
   variant = 'list',
   driver,
-  redelivering,
 }: {
   order: OrderDto
   variant?: 'home' | 'list'
   /** Home only: `{ name }` for a known driver, `{ text }` for a plain status line, null for nothing. */
   driver?: { name: string } | { text: string } | null
-  redelivering?: boolean
 }) {
   return (
     <Card onPress={() => router.push(`/customer/order/${order.id}`)}>
       <View style={local.top}>
         <Text style={local.number}>#{order.orderNumber}</Text>
-        <StatusBadge status={order.status} kind="order" redelivering={redelivering} />
+        <StatusBadge status={order.status} kind="order" />
       </View>
       <Text style={local.to} numberOfLines={2}>
         → {order.deliveryAddress}

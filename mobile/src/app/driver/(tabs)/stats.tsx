@@ -6,13 +6,15 @@ import { DailyBars } from '../../../components/DailyBars'
 import { SkeletonList } from '../../../components/Skeleton'
 import { Card, ErrorText, Screen } from '../../../components/ui'
 import { formatMoney } from '../../../copy/vi'
-import { computeDriverStats } from '../../../features/driverStats'
+import { computeDriverStats, localDayKey } from '../../../features/driverStats'
 import { color, font, radius, space } from '../../../theme/tokens'
 
 export default function DriverStatsScreen() {
   // Same query as the "Chuyến" header, so both show the same numbers.
   const deliveries = useQuery({ queryKey: ['driver-deliveries', 'all'], queryFn: listAllMyDeliveries, refetchInterval: 60_000 })
-  const stats = useMemo(() => (deliveries.data ? computeDriverStats(deliveries.data) : null), [deliveries.data])
+  const day = localDayKey(new Date())
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- `day` only forces a recompute at midnight
+  const stats = useMemo(() => (deliveries.data ? computeDriverStats(deliveries.data) : null), [deliveries.data, day])
 
   if (deliveries.isPending) return <SkeletonList count={3} />
   if (deliveries.isError || !stats) {

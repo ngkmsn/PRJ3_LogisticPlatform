@@ -1,3 +1,4 @@
+import { localizeApiMessage } from './localizeApiMessage'
 import { getSession } from './session'
 
 /** status 0 = the server could not be reached (network error). */
@@ -45,10 +46,7 @@ export async function apiFetch<T>(path: string, init: RequestInit = {}): Promise
 
   if (response.status === 401) unauthorizedHandler()
   if (!response.ok || body?.success === false) {
-    const busy = response.status === 502 || response.status === 503 || response.status === 504
-    const message =
-      body?.message ||
-      (busy ? 'Hệ thống đang bận, vui lòng thử lại sau ít phút.' : `Có lỗi xảy ra (mã ${response.status}).`)
+    const message = localizeApiMessage(body?.message, response.status)
     throw new ApiError(message, response.status)
   }
   return (body?.data ?? null) as T

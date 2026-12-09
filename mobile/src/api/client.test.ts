@@ -42,9 +42,14 @@ describe('apiFetch', () => {
     expect(new Headers(init.headers).get('Authorization')).toBe('Bearer t1')
   })
 
+  it('translates an English backend message', async () => {
+    fetchMock.mockResolvedValue(jsonResponse(404, { success: false, message: 'Order not found with identifier: 9' }))
+    await expect(apiFetch('/api/x')).rejects.toMatchObject({ status: 404, message: 'Không tìm thấy đơn hàng.' })
+  })
+
   it('throws the backend message and does not sign out on 403', async () => {
-    fetchMock.mockResolvedValue(jsonResponse(403, { success: false, message: 'nope' }))
-    await expect(apiFetch('/api/x')).rejects.toMatchObject({ status: 403, message: 'nope' })
+    fetchMock.mockResolvedValue(jsonResponse(403, { success: false, message: 'Bạn không có quyền' }))
+    await expect(apiFetch('/api/x')).rejects.toMatchObject({ status: 403, message: 'Bạn không có quyền' })
     expect(onUnauthorized).not.toHaveBeenCalled()
   })
 

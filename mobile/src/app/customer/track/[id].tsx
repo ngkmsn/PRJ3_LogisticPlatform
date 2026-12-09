@@ -5,7 +5,9 @@ import { StyleSheet, Text, View } from 'react-native'
 import MapView, { Marker } from 'react-native-maps'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { getOrderTracking } from '../../../api/endpoints'
+import { NO_GPS_MESSAGE } from '../../../api/localizeApiMessage'
 import { Avatar } from '../../../components/Avatar'
+import { EmptyState } from '../../../components/EmptyState'
 import { ErrorText, Loading, StatusBadge } from '../../../components/ui'
 import { formatTime } from '../../../copy/vi'
 import { color, font, radius, shadow, space } from '../../../theme/tokens'
@@ -24,6 +26,15 @@ export default function TrackDriver() {
 
   if (tracking.isPending) return <Loading label="Đang tìm vị trí tài xế…" />
   if (tracking.isError) {
+    if (tracking.error.message === NO_GPS_MESSAGE) {
+      return (
+        <EmptyState
+          icon="location-outline"
+          title={NO_GPS_MESSAGE}
+          message="Bản đồ sẽ tự cập nhật ngay khi tài xế bật chia sẻ vị trí."
+        />
+      )
+    }
     return (
       <View style={{ padding: space.lg }}>
         <ErrorText>{tracking.error.message}</ErrorText>

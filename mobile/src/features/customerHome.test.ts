@@ -31,14 +31,17 @@ describe('driver name on the home card', () => {
     expect(driverLine('IN_TRANSIT', 'Trần Văn Nam')).toEqual({ name: 'Trần Văn Nam' })
   })
 
-  it('says "Đã có tài xế" while a driver holds the order but no name is known (no GPS fix yet)', () => {
-    expect(driverLine('ASSIGNED', null)).toEqual({ text: 'Đã có tài xế' })
+  it('says "Đã có tài xế" when a driver holds the order, no name is known and the badge says something else', () => {
     expect(driverLine('PICKED_UP', undefined)).toEqual({ text: 'Đã có tài xế' })
     expect(driverLine('IN_TRANSIT', null)).toEqual({ text: 'Đã có tài xế' })
   })
 
-  it('says "Đang tìm tài xế" while no driver holds the order', () => {
-    expect(driverLine('PENDING', undefined)).toEqual({ text: 'Đang tìm tài xế' })
+  it('hides the line when it would repeat the status badge', () => {
+    expect(driverLine('PENDING', undefined)).toBeNull() // badge: "Đang tìm tài xế"
+    expect(driverLine('ASSIGNED', null)).toBeNull() // badge: "Đã có tài xế"
+  })
+
+  it('says "Đang tìm tài xế" while no driver holds the order and the badge says something else', () => {
     expect(driverLine('CONFIRMED', null)).toEqual({ text: 'Đang tìm tài xế' })
   })
 })

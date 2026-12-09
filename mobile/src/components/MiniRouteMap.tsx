@@ -21,11 +21,14 @@ export function MiniRouteMap({ orderId }: { orderId: string }) {
   const d = directions.data
   const points = d ? routePoints(d.geometry) : []
   const region = regionFor(points)
+  // New route (e.g. after a refetch from a new position) remounts the map so it recentres.
+  const routeKey = points.length ? `${points[0].latitude},${points[0].longitude}:${points.length}:${points[points.length - 1].latitude},${points[points.length - 1].longitude}` : 'none'
 
   return (
     <View style={local.box}>
       {region ? (
         <MapView
+          key={routeKey}
           style={StyleSheet.absoluteFill}
           initialRegion={region}
           scrollEnabled={false}

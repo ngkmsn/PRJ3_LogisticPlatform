@@ -25,7 +25,7 @@ describe('driverActionBody', () => {
   it('keeps the request bodies the backend already accepts', () => {
     expect(driverActionBody('pickup', '')).toEqual({})
     expect(driverActionBody('start-transit', 'gọi trước')).toEqual({ notes: 'gọi trước' })
-    expect(driverActionBody('deliver', '')).toEqual({ notes: '', proofOfDelivery: 'Delivered via mobile app' })
+    expect(driverActionBody('deliver', '')).toEqual({ notes: '', proofOfDelivery: 'Giao qua ứng dụng HUSTgo' })
     expect(driverActionBody('fail', 'x', 'WRONG_ADDRESS')).toEqual({ failureReason: 'WRONG_ADDRESS', notes: 'x' })
   })
 })

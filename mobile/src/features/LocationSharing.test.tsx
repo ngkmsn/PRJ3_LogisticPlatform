@@ -1,7 +1,7 @@
 import { act, renderHook } from '@testing-library/react-native'
 import * as Location from 'expo-location'
 import { sendLocation } from '../api/endpoints'
-import { LocationSharingProvider, useLocationSharing } from './LocationSharing'
+import { GPS_WAITING, LocationSharingProvider, useLocationSharing } from './LocationSharing'
 
 jest.mock('expo-location', () => ({
   Accuracy: { Balanced: 3 },
@@ -102,7 +102,7 @@ describe('LocationSharingProvider heartbeat', () => {
   it('sends nothing until a first position is known', async () => {
     mockedLocation.getCurrentPositionAsync.mockRejectedValue(new Error('no fix'))
     const { result } = await startSharing()
-    expect(result.current.error).toBe('Đang chờ tín hiệu GPS…')
+    expect(result.current.error).toBe(GPS_WAITING)
 
     await act(async () => {
       await jest.advanceTimersByTimeAsync(5 * 60_000)

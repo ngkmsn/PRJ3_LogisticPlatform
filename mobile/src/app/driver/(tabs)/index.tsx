@@ -5,6 +5,7 @@ import { router } from 'expo-router'
 import { useEffect, useMemo, useState } from 'react'
 import {
   ActivityIndicator,
+  Alert,
   Linking,
   Platform,
   Pressable,
@@ -27,8 +28,8 @@ import type { IoniconName } from '../../../components/tabIcon'
 import { ErrorText, StatusBadge } from '../../../components/ui'
 import { formatMoney, formatShortMoney } from '../../../copy/vi'
 import { mergeActiveOrders } from '../../../features/activeOrders'
-import { computeDriverStats } from '../../../features/driverStats'
-import { useLocationSharing } from '../../../features/LocationSharing'
+import { computeDriverStats, localDayKey } from '../../../features/driverStats'
+import { GPS_WAITING, useLocationSharing } from '../../../features/LocationSharing'
 import { mapsUrl, navigationTarget, showsRoute } from '../../../features/navigation'
 import { pickNextOrder } from '../../../features/nextOrder'
 import { driverActionBody, nextDriverAction } from '../../../features/rules'
@@ -62,7 +63,10 @@ export default function DriverHome() {
   // ACTIVE runs from the most advanced status down, so a duplicate keeps its newest status.
   const active = useMemo(() => mergeActiveOrders(current.map((q) => q.data?.content)), [current])
   const { next, rest } = useMemo(() => pickNextOrder(active), [active])
-  const today = useMemo(() => (deliveries.data ? computeDriverStats(deliveries.data).today : null), [deliveries.data])
+  // The day key re-runs the stats after midnight (the 60 s refetch re-renders this screen).
+  const day = localDayKey(new Date())
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- `day` only forces a recompute at midnight
+  const today = useMemo(() => (deliveries.data ? computeDriverStats(deliveries.data).today : null), [deliveries.data, day])
 
   // Share GPS while on duty; attach the order being worked on so tracking follows it.
   const { sharing, start, stop, setActiveOrderId } = location
@@ -142,7 +146,8 @@ export default function DriverHome() {
             <Text style={local.hint}>Hãy nhờ điều phối viên tạo hồ sơ tài xế cho bạn.</Text>
           </>
         ) : null}
-        <ErrorText>{availabilityError ?? location.error}</ErrorText>
+        <ErrorText>{availabilityError ?? (location.error === GPS_WAITING ? null : location.error)}</ErrorText>
+        {!availabilityError && location.error === GPS_WAITING ? <Text style={local.hint}>{GPS_WAITING}</Text> : null}
 
         <View style={local.sectionRow}>
           <Text style={local.sectionTitle}>Làm tiếp</Text>
@@ -195,10 +200,26 @@ function NextOrderCard({ order }: { order: DriverOrderDto }) {
 
   async function runNext() {
     if (!next) return
+    await perform(next.action)
+  }
+
+  function onNextPress() {
+    if (!next) return
+    if (next.action !== 'deliver') {
+      void runNext()
+      return
+    }
+    Alert.alert('Xác nhận đã giao?', `Đơn #${order.orderNumber} sẽ được đánh dấu đã giao.`, [
+      { text: 'Hủy', style: 'cancel' },
+      { text: 'Đã giao', onPress: () => void runNext() },
+    ])
+  }
+
+  async function perform(action: NonNullable<typeof next>['action']) {
     setBusy(true)
     setError(null)
     try {
-      await runDriverAction(order.orderId, next.action, driverActionBody(next.action, ''))
+      await runDriverAction(order.orderId, action, driverActionBody(action, ''))
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Không thực hiện được thao tác')
     } finally {
@@ -238,7 +259,7 @@ function NextOrderCard({ order }: { order: DriverOrderDto }) {
           <StatusBadge status={order.status} kind="assignment" />
         </View>
         <Text style={local.big} numberOfLines={2}>
-          {targetLine(order)}
+          {showsRoute(order.status) ? targetLine(order) : `Giao đến ${order.deliveryAddress}`}
         </Text>
         <ErrorText>{error}</ErrorText>
         <View style={local.buttons}>
@@ -255,7 +276,7 @@ function NextOrderCard({ order }: { order: DriverOrderDto }) {
               onPress={() => void Linking.openURL(mapsUrl(target.address, Platform.OS))}
             />
           ) : null}
-          {next ? <SmallButton label={next.label} primary busy={busy} onPress={() => void runNext()} /> : null}
+          {next ? <SmallButton label={next.label} primary busy={busy} onPress={onNextPress} /> : null}
         </View>
       </View>
     </Pressable>

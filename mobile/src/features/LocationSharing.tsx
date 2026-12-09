@@ -3,6 +3,9 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { sendLocation } from '../api/endpoints'
 import { heartbeatCoords, heartbeatDue } from './locationHeartbeat'
 
+/** Shown (muted, not red) while the first GPS fix is pending. */
+export const GPS_WAITING = 'Đang chờ tín hiệu GPS…'
+
 /** Minimum time between two GPS uploads, so a moving phone does not flood the gateway. */
 const SEND_EVERY_MS = 10_000
 /** How often to check whether a standing-still heartbeat is due. */
@@ -97,7 +100,7 @@ export function LocationSharingProvider({ children }: { children: ReactNode }) {
         const current = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced })
         await upload(current.coords, true)
       } catch {
-        setError('Đang chờ tín hiệu GPS…')
+        setError(GPS_WAITING)
       }
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Không bật được chia sẻ vị trí')

@@ -1,5 +1,5 @@
 import type { DriverDeliveryDto } from '../api/types'
-import { computeDriverStats } from './driverStats'
+import { computeDriverStats, localDayKey } from './driverStats'
 
 // Local-time dates, as the phone sees them.
 const at = (day: number, hour: number, minute = 0) => new Date(2026, 11, day, hour, minute).toISOString()
@@ -81,5 +81,12 @@ describe('computeDriverStats', () => {
     expect(empty.week.successRate).toBeNull()
     expect(empty.week.avgDeliveryMinutes).toBeNull()
     expect(empty.allTime).toEqual({ delivered: 0, failed: 0 })
+  })
+})
+
+describe('localDayKey', () => {
+  it('changes at local midnight only', () => {
+    expect(localDayKey(new Date(2026, 11, 9, 23, 59))).not.toBe(localDayKey(new Date(2026, 11, 10, 0, 1)))
+    expect(localDayKey(new Date(2026, 11, 9, 0, 1))).toBe(localDayKey(new Date(2026, 11, 9, 23, 59)))
   })
 })
