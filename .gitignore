@@ -38,3 +38,6 @@ logs/
 
 # Spring Boot
 spring-shell.log
+
+# Brainstorm mockups
+.superpowers/
