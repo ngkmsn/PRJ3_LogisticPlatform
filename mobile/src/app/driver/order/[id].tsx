@@ -1,9 +1,11 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useLocalSearchParams } from 'expo-router'
 import { useState } from 'react'
-import { Linking, Text, View } from 'react-native'
+import { Linking, Platform, Text, View } from 'react-native'
 import { findDriverOrder, runDriverAction } from '../../../api/endpoints'
+import { RouteMap } from '../../../components/RouteMap'
 import { Button, Card, ErrorText, Field, formatMoney, Loading, Muted, Row, Screen, StatusBadge, styles } from '../../../components/ui'
+import { mapsUrl, navigationTarget, showsRoute } from '../../../features/navigation'
 import { canReportFailure, nextDriverAction } from '../../../features/rules'
 
 const FAILURE_REASONS = [
@@ -35,6 +37,7 @@ export default function DriverOrderDetail() {
   }
 
   const next = nextDriverAction(order.status)
+  const target = navigationTarget(order)
 
   async function run(action: Parameters<typeof runDriverAction>[1], body: Record<string, string>) {
     setBusy(true)
@@ -67,6 +70,14 @@ export default function DriverOrderDetail() {
         {order.notes ? <Row label="Notes" value={order.notes} /> : null}
       </Card>
 
+      {showsRoute(order.status) ? <RouteMap orderId={order.orderId} /> : null}
+
+      {target ? (
+        <Button
+          title={target.kind === 'pickup' ? 'Navigate to pickup' : 'Navigate to customer'}
+          onPress={() => Linking.openURL(mapsUrl(target.address, Platform.OS))}
+        />
+      ) : null}
       <Button title={`Call ${order.recipientName}`} variant="secondary" onPress={() => Linking.openURL(`tel:${order.recipientPhone}`)} />
 
       {next || canReportFailure(order.status) ? (

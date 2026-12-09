@@ -7,6 +7,7 @@ import type {
   DriverOrderDto,
   DriverProfileDto,
   LoginResponse,
+  OrderDirections,
   OrderDto,
   OrderStatus,
   OrderStatusHistoryDto,
@@ -56,6 +57,10 @@ export function getOrderTracking(id: string): Promise<OrderTrackingDto> {
 
 // ---- Driver ----
 
+export function getOrderDirections(orderId: string): Promise<OrderDirections> {
+  return apiFetch<OrderDirections>(`/api/shipments/map/orders/${encodeURIComponent(orderId)}/directions`)
+}
+
 export function getMyDriverProfile(): Promise<DriverProfileDto> {
   return apiFetch<DriverProfileDto>('/api/drivers/me')
 }
@@ -70,6 +75,17 @@ export function setMyAvailability(availability: Availability): Promise<DriverAva
 export function listDriverOrders(page = 0, size = 10, status?: AssignmentStatus): Promise<Paged<DriverOrderDto>> {
   const filter = status ? `&status=${status}` : ''
   return apiFetch<Paged<DriverOrderDto>>(`/api/shipments/assignments/my-orders?page=${page}&size=${size}${filter}`)
+}
+
+/** Every order the driver has had, for statistics (capped at 1,000). */
+export async function listAllDriverOrders(): Promise<DriverOrderDto[]> {
+  const all: DriverOrderDto[] = []
+  for (let page = 0; page < 10; page++) {
+    const res = await listDriverOrders(page, 100)
+    all.push(...res.content)
+    if (page + 1 >= res.totalPages) break
+  }
+  return all
 }
 
 /** There is no driver-scoped "get one" endpoint, so walk the driver's pages until the order shows up. */
