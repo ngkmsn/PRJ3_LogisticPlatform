@@ -241,4 +241,31 @@ class OperationsDashboardServiceTest {
         assertThat(d3).isNotNull();
         verify(orderMetricsClient, times(2)).getOrderMetrics(dispatcherToken);
     }
+
+    @Test
+    @DisplayName("A failed delivery is counted once: moved from CONFIRMED (waiting re-dispatch) to FAILED")
+    void getDashboard_failedDeliveryNotDoubleCounted() {
+        OrderMetricsDto orderDto = new OrderMetricsDto();
+        orderDto.setTotalOrders(5L);
+        orderDto.setAssignedOrders(2L);
+        orderDto.setInTransitOrders(1L);
+        orderDto.setDeliveredOrders(1L);
+        orderDto.setFailedOrders(0L);
+        orderDto.setOrdersByStatus(new java.util.HashMap<>(java.util.Map.of(
+                "ASSIGNED", 2L, "IN_TRANSIT", 1L, "DELIVERED", 1L, "CONFIRMED", 1L, "FAILED", 0L)));
+        when(orderMetricsClient.getOrderMetrics(dispatcherToken)).thenReturn(Optional.of(orderDto));
+        when(driverClient.getDriverMetrics(dispatcherToken)).thenReturn(Optional.of(new DriverOperationalMetricsDto()));
+        when(assignmentRepository.count(eq("status = ?1"), any(AssignmentStatus.class))).thenReturn(0L);
+        when(assignmentRepository.count(eq("status = ?1"), eq(AssignmentStatus.FAILED))).thenReturn(1L);
+        when(assignmentRepository.find(eq("status in (?1, ?2)"), eq(AssignmentStatus.ASSIGNED), eq(AssignmentStatus.IN_TRANSIT)))
+                .thenReturn(activeAssignmentsQuery);
+        when(activeAssignmentsQuery.list()).thenReturn(List.of());
+
+        OrderMetricsDto metrics = dashboardService.getDashboard(dispatcherToken, true).getOrderMetrics();
+
+        assertThat(metrics.getFailedOrders()).isEqualTo(1L);
+        assertThat(metrics.getOrdersByStatus()).containsEntry("FAILED", 1L).containsEntry("CONFIRMED", 0L);
+        long sum = metrics.getOrdersByStatus().values().stream().mapToLong(Long::longValue).sum();
+        assertThat(sum).isEqualTo(metrics.getTotalOrders());
+    }
 }

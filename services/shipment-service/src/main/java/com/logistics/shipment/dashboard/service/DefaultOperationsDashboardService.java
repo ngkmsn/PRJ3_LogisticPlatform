@@ -139,11 +139,17 @@ public class DefaultOperationsDashboardService implements OperationsDashboardSer
             statusMap.put("FAILED", failedCount);
             orderMetrics.setOrdersByStatus(statusMap);
         } else {
-            // Reconcile failed orders from shipment-service authoritative assignment status
+            // Reconcile failed orders from shipment-service authoritative assignment status.
+            // order-service moves an order whose delivery failed back to CONFIRMED (waiting for
+            // re-dispatch), so those orders are already counted there: move them from CONFIRMED to
+            // FAILED instead of adding them a second time, or the status counts exceed the total.
             if (failedCount > 0 && orderMetrics.getFailedOrders() == 0) {
                 orderMetrics.setFailedOrders(failedCount);
-                if (orderMetrics.getOrdersByStatus() != null) {
-                    orderMetrics.getOrdersByStatus().put("FAILED", failedCount);
+                Map<String, Long> byStatus = orderMetrics.getOrdersByStatus();
+                if (byStatus != null) {
+                    byStatus.put("FAILED", failedCount);
+                    long confirmed = byStatus.getOrDefault("CONFIRMED", 0L);
+                    byStatus.put("CONFIRMED", Math.max(0L, confirmed - failedCount));
                 }
             }
         }

@@ -120,7 +120,7 @@ export function OrderDetailPage() {
                           <Badge>{h.newStatus}</Badge>
                         </td>
                         <td>{humanize(h.changedByRole)}</td>
-                        <td>{h.reason ?? '—'}</td>
+                        <td className="text-cell">{h.reason ?? '—'}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -160,7 +160,7 @@ export function OrderDetailPage() {
                         <td>{driverName(a.previousDriverId)}</td>
                         <td>{driverName(a.newDriverId)}</td>
                         <td>{a.performedBy}</td>
-                        <td>{a.reason ?? '—'}</td>
+                        <td className="text-cell">{a.reason ?? '—'}</td>
                       </tr>
                     ))}
                   </tbody>

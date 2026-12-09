@@ -1,12 +1,14 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import type { UserProfile } from '../api/types'
+import { listDrivers } from '../api/drivers'
 import { listUsers, setUserStatus } from '../api/users'
 import { useAuth } from '../auth/AuthContext'
 import { CreateDriverProfileModal } from '../components/CreateDriverProfileModal'
 import { CreateUserModal } from '../components/CreateUserModal'
 import { formatDateTime } from '../components/format'
 import { Badge, Button, Pagination, SectionTitle, StateMessage } from '../components/ui'
+import { driverProfileState } from './driverProfile'
 
 const PAGE_SIZE = 20
 
@@ -19,6 +21,8 @@ export function UsersPage() {
   const [notice, setNotice] = useState<{ tone: 'ok' | 'error'; text: string } | null>(null)
 
   const query = useQuery({ queryKey: ['users', page], queryFn: () => listUsers({ page, size: PAGE_SIZE }) })
+  // Shares the cache key with the Drivers page and the assign dialog.
+  const drivers = useQuery({ queryKey: ['drivers'], queryFn: listDrivers })
 
   async function toggleLock(u: UserProfile) {
     const next = u.status === 'LOCKED' ? 'ACTIVE' : 'LOCKED'
@@ -85,7 +89,12 @@ export function UsersPage() {
                       <td>{formatDateTime(u.createdAt)}</td>
                       <td>
                         <div className="row-actions">
-                          {u.role === 'DRIVER' && <Button onClick={() => setProfileFor(u)}>Create driver profile</Button>}
+                          {u.role === 'DRIVER' && driverProfileState(u.id, drivers.data) === 'missing' && (
+                            <Button onClick={() => setProfileFor(u)}>Create driver profile</Button>
+                          )}
+                          {u.role === 'DRIVER' && driverProfileState(u.id, drivers.data) === 'has-profile' && (
+                            <Badge>Driver profile</Badge>
+                          )}
                           {u.id !== me?.id && (
                             <Button onClick={() => toggleLock(u)}>{u.status === 'LOCKED' ? 'Unlock' : 'Lock'}</Button>
                           )}

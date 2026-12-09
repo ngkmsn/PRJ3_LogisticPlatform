@@ -126,7 +126,9 @@ services:
     volumes:
       - kafka_data:/var/lib/kafka/data
     healthcheck:
-      test: ["CMD-SHELL", "/opt/kafka/bin/kafka-broker-api-versions.sh --bootstrap-server localhost:9092 > /dev/null 2>&1 || exit 1"]
+      # A port check, not kafka-broker-api-versions.sh: that script starts a whole JVM on every
+      # run (every 10 s), which kept ~1 CPU busy and pushed the container close to its memory limit.
+      test: ["CMD-SHELL", "nc -z localhost 9092 && nc -z localhost 29092 || exit 1"]
       interval: 10s
       timeout: 10s
       retries: 20

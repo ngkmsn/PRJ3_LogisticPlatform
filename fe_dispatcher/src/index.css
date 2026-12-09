@@ -216,3 +216,5 @@ nav a.active { background: #213653; color: white; box-shadow: inset 3px 0 #4d8df
 .form-grid .form-error { grid-column: 1 / -1; }
 .form-ok { background: #eaf7ef; color: #1d6b3f; border: 1px solid #bfe3cc; border-radius: 7px; padding: 9px 11px; font-size: 13px; margin-bottom: 12px; }
 .page > .form-error { margin-bottom: 12px; }
+/* Free-text columns (reasons) wrap instead of pushing the table wider than its panel. */
+.text-cell { white-space: normal; min-width: 180px; max-width: 320px; line-height: 1.45; }
