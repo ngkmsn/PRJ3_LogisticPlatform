@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { ApiError, apiFetch, setUnauthorizedHandler } from './client'
+import { ApiError, SERVER_BUSY_MESSAGE, apiFetch, setUnauthorizedHandler } from './client'
 
 function jsonResponse(status: number, body: unknown): Response {
   return new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })
@@ -82,7 +82,14 @@ describe('apiFetch', () => {
   })
 
   it('uses the status text when an error response has no JSON body', async () => {
-    fetchMock.mockResolvedValue(new Response('<html>bad gateway</html>', { status: 502, statusText: 'Bad Gateway' }))
-    await expect(apiFetch('/api/x')).rejects.toMatchObject({ status: 502, message: 'Bad Gateway' })
+    fetchMock.mockResolvedValue(new Response('<html>teapot</html>', { status: 418, statusText: "I'm a teapot" }))
+    await expect(apiFetch('/api/x')).rejects.toMatchObject({ status: 418, message: "I'm a teapot" })
+  })
+
+  it.each([502, 503, 504])('replaces gateway/upstream error %i with a plain "try again" message', async (status) => {
+    fetchMock.mockResolvedValue(
+      jsonResponse(status, { success: false, message: 'Driver data provider unavailable: request timed out' }),
+    )
+    await expect(apiFetch('/api/x')).rejects.toMatchObject({ status, message: SERVER_BUSY_MESSAGE })
   })
 })

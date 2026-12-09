@@ -29,6 +29,10 @@ function readToken(): string | null {
   }
 }
 
+/** Gateway and upstream outages: the raw text ("Bad Gateway", internal timeouts) means nothing to an operator. */
+const UNAVAILABLE_STATUSES = new Set([502, 503, 504])
+export const SERVER_BUSY_MESSAGE = 'The server is busy or a service is temporarily unavailable. Please try again in a moment.'
+
 /**
  * Calls the API gateway and returns the `data` field of the `{ success, message, data }` envelope.
  * Throws ApiError for HTTP errors, `success: false`, and network failures.
@@ -60,7 +64,9 @@ export async function apiFetch<T>(path: string, init: RequestInit = {}): Promise
     unauthorizedHandler()
   }
   if (!response.ok || body?.success === false) {
-    const message = body?.message || response.statusText || `Request failed (HTTP ${response.status})`
+    const message = UNAVAILABLE_STATUSES.has(response.status)
+      ? SERVER_BUSY_MESSAGE
+      : body?.message || response.statusText || `Request failed (HTTP ${response.status})`
     throw new ApiError(message, response.status)
   }
   return (body?.data ?? null) as T

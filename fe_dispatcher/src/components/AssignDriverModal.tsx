@@ -71,7 +71,10 @@ export function AssignDriverModal({
           {drivers.isPending ? (
             <StateMessage>Loading drivers…</StateMessage>
           ) : drivers.isError ? (
-            <StateMessage tone="error">{drivers.error.message}</StateMessage>
+            <StateMessage tone="error">
+              {drivers.error.message}{' '}
+              <Button onClick={() => drivers.refetch()}>{drivers.isFetching ? 'Retrying…' : 'Retry'}</Button>
+            </StateMessage>
           ) : drivers.data.length === 0 ? (
             <StateMessage>No drivers registered yet.</StateMessage>
           ) : (

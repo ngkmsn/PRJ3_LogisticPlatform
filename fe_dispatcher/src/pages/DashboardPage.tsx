@@ -50,7 +50,7 @@ export function DashboardPage() {
 
   const legend: Array<[string, number]> = [
     ['Delivered', o.deliveredOrders],
-    ['In delivery', o.inTransitOrders + assigned],
+    ['Assigned / in delivery', o.inTransitOrders + assigned],
     ['Waiting', waiting],
     ['Failed', failed],
   ]
