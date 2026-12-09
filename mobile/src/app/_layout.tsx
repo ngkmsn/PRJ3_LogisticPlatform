@@ -12,7 +12,6 @@ import { useEffect, useState } from 'react'
 import { SafeAreaProvider } from 'react-native-safe-area-context'
 import { AuthProvider } from '../auth/AuthContext'
 import { colors } from '../components/ui'
-import { setFontsLoaded } from '../theme/tokens'
 
 export default function RootLayout() {
   const [fontsLoaded, fontError] = useFonts({
@@ -23,12 +22,12 @@ export default function RootLayout() {
   })
   // Render once fonts are ready or have failed (system font fallback); never block forever.
   const [fontTimeout, setFontTimeout] = useState(false)
+  const ready = fontsLoaded || !!fontError || fontTimeout
   useEffect(() => {
+    if (ready) return
     const t = setTimeout(() => setFontTimeout(true), 3000)
     return () => clearTimeout(t)
-  }, [])
-  setFontsLoaded(fontsLoaded && !fontError)
-  const ready = fontsLoaded || !!fontError || fontTimeout
+  }, [ready])
 
   const [queryClient] = useState(
     () => new QueryClient({ defaultOptions: { queries: { retry: 1, refetchOnWindowFocus: false } } }),

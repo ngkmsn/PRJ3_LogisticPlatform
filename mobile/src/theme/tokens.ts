@@ -19,25 +19,16 @@ export const space = { xs: 4, sm: 8, md: 12, lg: 16, xl: 20, xxl: 24 }
 
 export const radius = { sm: 10, md: 14, lg: 18, pill: 999 }
 
-/** Be Vietnam Pro family names; `undefined` falls back to the system font (set by `setFontsLoaded`). */
-export const font: {
-  regular: string | undefined
-  medium: string | undefined
-  semibold: string | undefined
-  bold: string | undefined
-} = {
-  regular: undefined,
-  medium: undefined,
-  semibold: undefined,
-  bold: undefined,
-}
-
-/** Call once the fonts are registered so `font.*` resolves to the loaded families. */
-export function setFontsLoaded(loaded: boolean): void {
-  font.regular = loaded ? 'BeVietnamPro_400Regular' : undefined
-  font.medium = loaded ? 'BeVietnamPro_500Medium' : undefined
-  font.semibold = loaded ? 'BeVietnamPro_600SemiBold' : undefined
-  font.bold = loaded ? 'BeVietnamPro_700Bold' : undefined
+/**
+ * Be Vietnam Pro family names (registered in the root layout via useFonts). These are fixed
+ * constants, safe to use in module-level StyleSheet.create; if a font fails to load, React Native
+ * falls back to the system font.
+ */
+export const font = {
+  regular: 'BeVietnamPro_400Regular',
+  medium: 'BeVietnamPro_500Medium',
+  semibold: 'BeVietnamPro_600SemiBold',
+  bold: 'BeVietnamPro_700Bold',
 }
 
 export const shadow = {
