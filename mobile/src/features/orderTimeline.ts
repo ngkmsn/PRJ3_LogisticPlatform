@@ -14,9 +14,9 @@ function oldestFirst(history: OrderStatusHistoryDto[]): OrderStatusHistoryDto[] 
   return [...history].sort((a, b) => Date.parse(a.createdAt) - Date.parse(b.createdAt))
 }
 
-/** A failed delivery: order-service moves the order from IN_TRANSIT back to CONFIRMED. */
+/** A failed delivery: order-service moves the order from PICKED_UP or IN_TRANSIT back to CONFIRMED. */
 function isFailureRow(row: OrderStatusHistoryDto): boolean {
-  return row.previousStatus === 'IN_TRANSIT' && row.newStatus === 'CONFIRMED'
+  return row.newStatus === 'CONFIRMED' && (row.previousStatus === 'IN_TRANSIT' || row.previousStatus === 'PICKED_UP')
 }
 
 /**

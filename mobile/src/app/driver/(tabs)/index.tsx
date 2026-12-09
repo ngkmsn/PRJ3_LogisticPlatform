@@ -5,7 +5,6 @@ import { router } from 'expo-router'
 import { useEffect, useMemo, useState } from 'react'
 import {
   ActivityIndicator,
-  Alert,
   Linking,
   Platform,
   Pressable,
@@ -22,6 +21,7 @@ import type { AssignmentStatus, DriverOrderDto } from '../../../api/types'
 import { DriverOrderCard, targetLine } from '../../../components/DriverOrderCard'
 import { EmptyState } from '../../../components/EmptyState'
 import { GradientHeader } from '../../../components/GradientHeader'
+import { confirmDelivered } from '../../../features/confirmDelivered'
 import { MiniRouteMap } from '../../../components/MiniRouteMap'
 import { SkeletonList } from '../../../components/Skeleton'
 import type { IoniconName } from '../../../components/tabIcon'
@@ -136,6 +136,7 @@ export default function DriverHome() {
           <HeaderTile value={today ? formatShortMoney(today.collected) : '—'} label="Thu hộ" />
           <HeaderTile value={successToday} label="Thành công" />
         </View>
+        {deliveries.isError ? <Text style={local.statsNote}>Chưa tải được thống kê</Text> : null}
         <Text style={local.location}>{locationLine}</Text>
       </GradientHeader>
 
@@ -209,10 +210,7 @@ function NextOrderCard({ order }: { order: DriverOrderDto }) {
       void runNext()
       return
     }
-    Alert.alert('Xác nhận đã giao?', `Đơn #${order.orderNumber} sẽ được đánh dấu đã giao.`, [
-      { text: 'Hủy', style: 'cancel' },
-      { text: 'Đã giao', onPress: () => void runNext() },
-    ])
+    confirmDelivered(order.orderNumber, () => void runNext())
   }
 
   async function perform(action: NonNullable<typeof next>['action']) {
@@ -335,6 +333,7 @@ const local = StyleSheet.create({
   tile: { flex: 1, backgroundColor: 'rgba(255,255,255,0.14)', borderRadius: radius.sm + 2, paddingVertical: 8, paddingHorizontal: 10 },
   tileValue: { color: '#FFFFFF', fontSize: 18, fontFamily: font.bold },
   tileLabel: { color: '#DCE6FF', fontSize: 11, fontFamily: font.medium },
+  statsNote: { color: 'rgba(255,255,255,0.7)', fontSize: 12, fontFamily: font.regular, marginTop: space.sm },
   location: { color: '#C9DAFF', fontSize: 12, fontFamily: font.regular, marginTop: space.sm },
   section: { paddingHorizontal: space.lg, paddingTop: space.sm, gap: space.md },
   hint: { color: color.muted, fontSize: 14, fontFamily: font.regular },

@@ -1,5 +1,6 @@
 import * as Location from 'expo-location'
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { ApiError } from '../api/client'
 import { sendLocation } from '../api/endpoints'
 import { heartbeatCoords, heartbeatDue } from './locationHeartbeat'
 
@@ -54,7 +55,7 @@ export function LocationSharingProvider({ children }: { children: ReactNode }) {
       setLastSentAt(new Date())
       setError(null)
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Không gửi được vị trí')
+      setError(e instanceof ApiError ? e.message : 'Không gửi được vị trí')
     }
   }, [])
 
@@ -103,7 +104,7 @@ export function LocationSharingProvider({ children }: { children: ReactNode }) {
         setError(GPS_WAITING)
       }
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Không bật được chia sẻ vị trí')
+      setError(e instanceof ApiError ? e.message : 'Không bật được chia sẻ vị trí')
     } finally {
       starting.current = false
     }

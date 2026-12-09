@@ -20,6 +20,11 @@ export default function RegisterScreen() {
 
   async function onSubmit() {
     setError(null)
+    const name = username.trim()
+    if (name.length < 3 || name.length > 50) {
+      setError('Tên đăng nhập cần từ 3 đến 50 ký tự')
+      return
+    }
     if (password.length < 6) {
       setError('Mật khẩu phải có ít nhất 6 ký tự')
       return

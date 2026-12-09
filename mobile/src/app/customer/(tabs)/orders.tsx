@@ -12,6 +12,8 @@ const PAGE_SIZE = 10
 const FILTERS: ChipOption<OrderStatus>[] = [
   { label: 'Tất cả' },
   { value: 'PENDING', label: 'Đang tìm tài xế' },
+  { value: 'ASSIGNED', label: 'Đã có tài xế' },
+  { value: 'PICKED_UP', label: 'Đã lấy hàng' },
   { value: 'IN_TRANSIT', label: 'Đang giao' },
   { value: 'DELIVERED', label: 'Đã giao' },
   { value: 'CANCELLED', label: 'Đã hủy' },

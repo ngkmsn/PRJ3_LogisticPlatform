@@ -200,16 +200,14 @@ const STATUS_TONE: Record<string, keyof typeof TONES> = {
 export function StatusBadge({
   status,
   kind,
-  redelivering,
 }: {
   status: string
   kind: 'order' | 'assignment'
-  redelivering?: boolean
 }) {
   const tone = TONES[STATUS_TONE[status] ?? 'muted']
   return (
     <View style={[styles.badge, { backgroundColor: tone.bg }]}>
-      <Text style={[styles.badgeText, { color: tone.fg }]}>{statusLabel(status, kind, { redelivering })}</Text>
+      <Text style={[styles.badgeText, { color: tone.fg }]}>{statusLabel(status, kind)}</Text>
     </View>
   )
 }
@@ -274,8 +272,6 @@ export const styles = StyleSheet.create({
   row: { flexDirection: 'row', justifyContent: 'space-between', gap: space.md, paddingVertical: space.xs },
   rowLabel: { color: color.muted, fontSize: 14, fontFamily: font.regular },
   rowValue: { color: color.text, fontSize: 14, fontFamily: font.medium, flexShrink: 1, textAlign: 'right' },
-  title: { fontSize: 18, fontFamily: font.bold, color: color.text },
-  subtitle: { fontSize: 14, fontFamily: font.regular, color: color.muted },
   sectionRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: space.sm },
   sectionTitle: { fontSize: 16, fontFamily: font.bold, color: color.text },
   sectionAction: { fontSize: 14, fontFamily: font.semibold, color: color.primary },

@@ -9,6 +9,7 @@ import { RouteMap } from '../../../components/RouteMap'
 import { Sheet } from '../../../components/Sheet'
 import { Button, Card, ErrorText, Field, Loading, Muted, Row, Screen, StatusBadge } from '../../../components/ui'
 import { FAILURE_REASONS, formatMoney } from '../../../copy/vi'
+import { confirmDelivered } from '../../../features/confirmDelivered'
 import { mapsUrl, navigationTarget, showsRoute } from '../../../features/navigation'
 import { canReportFailure, driverActionBody, nextDriverAction } from '../../../features/rules'
 import { color, font, shadow, space } from '../../../theme/tokens'
@@ -121,7 +122,7 @@ export default function DriverOrderDetail() {
           ) : null}
           {next ? (
             <View style={local.footerMain}>
-              <Button title={next.label} loading={busy && !failing} disabled={busy} onPress={() => void run(next.action)} />
+              <Button title={next.label} loading={busy && !failing} disabled={busy} onPress={() => (next.action === 'deliver' ? confirmDelivered(order.orderNumber, () => void run(next.action)) : void run(next.action))} />
             </View>
           ) : null}
         </View>

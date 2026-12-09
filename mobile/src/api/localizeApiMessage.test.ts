@@ -12,6 +12,17 @@ describe('localizeApiMessage', () => {
     expect(localizeApiMessage('Access denied: You do not own this order', 403)).toBe('Bạn không có quyền thực hiện thao tác này.')
   })
 
+  it('maps register validation messages per field', () => {
+    expect(localizeApiMessage('Username must be between 3 and 50 characters', 400)).toBe('Tên đăng nhập cần từ 3 đến 50 ký tự.')
+    expect(localizeApiMessage('Email format is invalid', 400)).toBe('Email không hợp lệ.')
+    expect(localizeApiMessage('Password must be at least 6 characters', 400)).toBe('Mật khẩu phải có ít nhất 6 ký tự.')
+  })
+
+  it('does not treat unrelated messages containing "token" as an expired session', () => {
+    expect(localizeApiMessage('Something about a token happened', 500)).toBe('Có lỗi xảy ra (mã 500).')
+    expect(localizeApiMessage('Invalid token', 401)).toBe('Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại.')
+  })
+
   it('keeps messages that are already Vietnamese', () => {
     expect(localizeApiMessage('Không tìm thấy đơn', 404)).toBe('Không tìm thấy đơn')
   })

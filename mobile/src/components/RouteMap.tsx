@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Pressable, StyleSheet, Text, View } from 'react-native'
 import MapView, { Marker, Polyline } from 'react-native-maps'
+import { NO_GPS_MESSAGE } from '../api/localizeApiMessage'
 import { getOrderDirections } from '../api/endpoints'
 import { formatDistance, regionFor, routePoints } from '../features/navigation'
 import { font } from '../theme/tokens'
@@ -27,7 +28,11 @@ export function RouteMap({ orderId }: { orderId: string }) {
   if (directions.isError) {
     return (
       <Card>
-        <ErrorText>Không lấy được đường đi: {directions.error.message}</ErrorText>
+        {directions.error.message === NO_GPS_MESSAGE ? (
+          <Muted>Chưa có vị trí của bạn — bật chia sẻ vị trí để xem đường đi.</Muted>
+        ) : (
+          <ErrorText>Không lấy được đường đi: {directions.error.message}</ErrorText>
+        )}
       </Card>
     )
   }

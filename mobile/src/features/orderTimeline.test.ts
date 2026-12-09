@@ -116,6 +116,15 @@ describe('buildTimeline', () => {
   })
 })
 
+describe('failure at pickup', () => {
+  it('treats PICKED_UP -> CONFIRMED as a failed delivery', () => {
+    const history = [row(null, 'PENDING', 0), row('PICKED_UP', 'CONFIRMED', 30, FAILURE_REASON)]
+    expect(buildTimeline(history, 'CONFIRMED').map((i) => i.state)).toContain('failed')
+    expect(isRedelivering(history)).toBe(true)
+    expect(recentActivity([{ orderId: 'o', orderNumber: 'N', history }])[0].label).toBe('Giao không thành công')
+  })
+})
+
 describe('isRedelivering', () => {
   it('is true when the latest change is a failed delivery sent back for re-dispatch', () => {
     expect(isRedelivering([row(null, 'PENDING', 0), row('IN_TRANSIT', 'CONFIRMED', 30, FAILURE_REASON)])).toBe(true)
