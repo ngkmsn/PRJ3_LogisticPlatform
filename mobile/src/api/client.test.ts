@@ -54,8 +54,18 @@ describe('apiFetch', () => {
     expect(onUnauthorized).toHaveBeenCalledTimes(1)
   })
 
-  it('names the server when it cannot be reached', async () => {
+  it('gives a Vietnamese message when the server cannot be reached', async () => {
     fetchMock.mockRejectedValue(new TypeError('Network request failed'))
-    await expect(apiFetch('/api/x')).rejects.toMatchObject({ status: 0, message: 'Cannot reach server at http://gw:8080' })
+    await expect(apiFetch('/api/x')).rejects.toMatchObject({ status: 0, message: 'Không kết nối được máy chủ. Kiểm tra mạng rồi thử lại.' })
+  })
+
+  it.each([502, 503, 504])('gives a friendly message for gateway status %i', async (status) => {
+    fetchMock.mockResolvedValue(jsonResponse(status, {}))
+    await expect(apiFetch('/api/x')).rejects.toMatchObject({ status, message: 'Hệ thống đang bận, vui lòng thử lại sau ít phút.' })
+  })
+
+  it('falls back to a status-code message when the backend sends none', async () => {
+    fetchMock.mockResolvedValue(jsonResponse(500, {}))
+    await expect(apiFetch('/api/x')).rejects.toMatchObject({ status: 500, message: 'Có lỗi xảy ra (mã 500).' })
   })
 })

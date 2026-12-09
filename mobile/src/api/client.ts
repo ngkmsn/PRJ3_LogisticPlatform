@@ -33,7 +33,7 @@ export async function apiFetch<T>(path: string, init: RequestInit = {}): Promise
   try {
     response = await fetch(`${serverUrl}${path}`, { ...init, headers })
   } catch {
-    throw new ApiError(`Cannot reach server at ${serverUrl}`, 0)
+    throw new ApiError('Không kết nối được máy chủ. Kiểm tra mạng rồi thử lại.', 0)
   }
 
   let body: { success?: boolean; message?: string; data?: unknown } | null = null
@@ -45,7 +45,10 @@ export async function apiFetch<T>(path: string, init: RequestInit = {}): Promise
 
   if (response.status === 401) unauthorizedHandler()
   if (!response.ok || body?.success === false) {
-    const message = body?.message || `Request failed (HTTP ${response.status})`
+    const busy = response.status === 502 || response.status === 503 || response.status === 504
+    const message =
+      body?.message ||
+      (busy ? 'Hệ thống đang bận, vui lòng thử lại sau ít phút.' : `Có lỗi xảy ra (mã ${response.status}).`)
     throw new ApiError(message, response.status)
   }
   return (body?.data ?? null) as T

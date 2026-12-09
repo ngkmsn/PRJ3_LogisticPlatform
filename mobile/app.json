@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "Logistics Mobile",
+    "name": "HUSTgo",
     "slug": "logistics-mobile",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -32,9 +32,10 @@
       [
         "expo-location",
         {
-          "locationWhenInUsePermission": "Logistics Mobile uses your location to share your position with the customer while you deliver."
+          "locationWhenInUsePermission": "HUSTgo dùng vị trí của bạn để chia sẻ với khách hàng trong lúc bạn giao hàng."
         }
-      ]
+      ],
+      "expo-font"
     ],
     "scheme": "logisticsmobile"
   }
