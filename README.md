@@ -3214,7 +3214,11 @@ Hệ thống không chuyển nội dung tùy tiện mà áp dụng `Notification
 Toàn bộ thông số tích hợp được cấu hình linh hoạt qua biến môi trường, tuyệt đối không hardcode:
 
 ```properties
-# Notification Platform Integration
+# Delivery mode (PB-070): EMAIL (default) or PLATFORM
+notification.delivery.mode=${NOTIFICATION_DELIVERY_MODE:EMAIL}
+notification.user-service.url=${USER_SERVICE_URL:http://localhost:8081}
+
+# Notification Platform Integration (used when the mode is PLATFORM)
 notification.platform.url=${NOTIFICATION_PLATFORM_URL:http://localhost:8085}
 notification.platform.endpoint=${NOTIFICATION_PLATFORM_ENDPOINT:/api/v1/notifications}
 notification.platform.api-key=${NOTIFICATION_PLATFORM_API_KEY:}
@@ -3230,6 +3234,16 @@ notification.retry.interval=${NOTIFICATION_RETRY_INTERVAL:10s}
 notification.retry.max-attempts=${NOTIFICATION_RETRY_MAX_ATTEMPTS:5}
 notification.retry.batch-size=${NOTIFICATION_RETRY_BATCH_SIZE:20}
 ```
+
+### 6. Gửi thông báo qua email (PB-070)
+
+"Notification Platform" bên ngoài không có sẵn khi chạy local hay demo, nên mặc định thông báo được gửi **bằng email** (`notification.delivery.mode=EMAIL`):
+
+1. Sự kiện từ shipment-service chỉ có `customerId`. notification-service gọi `GET /users/{id}/contact` của user-service để lấy email tài khoản khách. Endpoint này **chỉ nhận service token** (audience `user-service`, scope `users:read-contact`); token của người dùng, kể cả admin, đều bị từ chối. Email được cache 10 phút.
+2. Nội dung (tiêu đề, lời nhắn tiếng Việt) giữ nguyên như bản cho Notification Platform, gửi dạng văn bản qua `quarkus.mailer`. Bản ghi `notifications` lưu kênh `EMAIL` và địa chỉ thật.
+3. Không tìm được email hoặc SMTP lỗi: thông báo ở trạng thái `FAILED` và được worker gửi lại như trước.
+
+Khi chạy local và trong Docker, SMTP là **Mailpit**: mở <http://localhost:8025> để xem email gửi tới khách (ví dụ `customer@logistics.com`). Đặt `NOTIFICATION_DELIVERY_MODE=PLATFORM` để quay lại Notification Platform.
 
 ---
 
@@ -3993,6 +4007,7 @@ Demo accounts: `customer / Customer@123`, `driver / Driver@123` (plus `driver2`,
 | **PB-067** | Chạy toàn bộ backend bằng Docker: một Dockerfile chung (`docker/service.Dockerfile`, build Maven một lần cho cả 5 image, chạy trên JRE 21), 5 service trong `docker-compose.yml` profile `app` với healthcheck và thứ tự khởi động; chỉ mở API gateway ở cổng 8080 | ✅ Completed |
 | **PB-068** | Demo gọn và ổn định: `scripts/reset-demo.sh --yes` xóa dữ liệu giao dịch (giữ tài khoản, hồ sơ tài xế) rồi tạo lại đơn mẫu; giới hạn bộ nhớ cho từng container để cả hệ thống vừa máy 8 GB; CI build image, khởi động toàn hệ thống và đăng nhập thử qua gateway | ✅ Completed |
 | **PB-069** | Bản đồ thật cho việc gán tài xế (khu vực Hà Nội): kho lấy hàng có cấu hình và tọa độ thật (mặc định Số 1 Tràng Tiền, Hoàn Kiếm), lưu trên assignment; tự động gán tính khoảng cách thật từ GPS tài xế tới kho (trước đây bị bỏ qua vì đơn chỉ có địa chỉ chữ); địa chỉ giao hàng được geocode bằng OpenStreetMap Nominatim; mặc định dùng OSRM thay cho MOCK | ✅ Completed |
+| **PB-070** | Thông báo tới khách thật sự được gửi: mặc định qua email (Mailpit khi chạy local/Docker) thay vì Notification Platform không tồn tại; user-service có endpoint nội bộ `GET /users/{id}/contact` chỉ cho service token (scope `users:read-contact`) để lấy email khách | ✅ Completed |
 
 
 

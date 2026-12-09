@@ -128,8 +128,8 @@ services:
     healthcheck:
       test: ["CMD-SHELL", "/opt/kafka/bin/kafka-broker-api-versions.sh --bootstrap-server localhost:9092 > /dev/null 2>&1 || exit 1"]
       interval: 10s
-      timeout: 5s
-      retries: 10
+      timeout: 10s
+      retries: 20
       start_period: 30s
     networks:
       - logistics-network
@@ -191,7 +191,7 @@ services:
       test: ["CMD", "curl", "-fsS", "http://localhost:8081/q/health/ready"]
       interval: 10s
       timeout: 5s
-      retries: 18
+      retries: 30
       start_period: 90s
 
   order-service:
@@ -213,7 +213,7 @@ services:
       test: ["CMD", "curl", "-fsS", "http://localhost:8082/q/health/ready"]
       interval: 10s
       timeout: 5s
-      retries: 18
+      retries: 30
       start_period: 90s
 
   shipment-service:
@@ -237,7 +237,7 @@ services:
       test: ["CMD", "curl", "-fsS", "http://localhost:8083/q/health/ready"]
       interval: 10s
       timeout: 5s
-      retries: 18
+      retries: 30
       start_period: 90s
 
   notification-service:
@@ -261,7 +261,7 @@ services:
       test: ["CMD", "curl", "-fsS", "http://localhost:8084/q/health/ready"]
       interval: 10s
       timeout: 5s
-      retries: 18
+      retries: 30
       start_period: 90s
 
   api-gateway:

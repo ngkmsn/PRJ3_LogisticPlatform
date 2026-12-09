@@ -38,8 +38,9 @@ class NotificationTemplateMapperTest {
         assertThat(req.getPriority()).isEqualTo("NORMAL");
         assertThat(req.getSubject()).isEqualTo("Đơn hàng ORD-101 đã được giao thành công");
         assertThat(req.getContent()).contains("Nguyen Van A")
-                .contains("drv-01")
-                .contains("123 Hang Bai, Hanoi");
+                .contains("123 Hang Bai, Hanoi")
+                .contains("tài xế")
+                .doesNotContain("drv-01");
     }
 
     @Test
@@ -102,5 +103,21 @@ class NotificationTemplateMapperTest {
         ObjectNode payload = objectMapper.createObjectNode().put("foo", "bar");
         NotificationPlatformRequest req = mapper.mapEventToPlatformRequest("SOME_INTERNAL_EVENT", "ord-999", payload);
         assertThat(req).isNull();
+    }
+
+    @Test
+    @DisplayName("The driver's name is shown when the event carries it")
+    void driverNameIsShown() {
+        NotificationTemplateMapper mapper = new NotificationTemplateMapper("EMAIL");
+        ObjectNode payload = objectMapper.createObjectNode()
+                .put("orderNumber", "ORD-103")
+                .put("customerId", "cust-user-123")
+                .put("recipientName", "Nguyen Van A")
+                .put("driverId", "drv-01")
+                .put("driverName", "Tran Van Binh");
+
+        NotificationPlatformRequest req = mapper.mapEventToPlatformRequest("DRIVER_ASSIGNED", "ord-103", payload);
+
+        assertThat(req.getContent()).contains("tài xế Tran Van Binh").doesNotContain("drv-01");
     }
 }

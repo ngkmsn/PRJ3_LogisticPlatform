@@ -39,7 +39,9 @@ public class NotificationTemplateMapper {
         String recipientName = payload.hasNonNull("recipientName") ? payload.get("recipientName").asText() : "Quý khách";
         String recipientPhone = payload.hasNonNull("recipientPhone") ? payload.get("recipientPhone").asText() : "";
         String deliveryAddress = payload.hasNonNull("deliveryAddress") ? payload.get("deliveryAddress").asText() : "";
-        String driverId = payload.hasNonNull("driverId") ? payload.get("driverId").asText() : "";
+        // Customers see the driver's name when the event carries one, never the internal user id.
+        String driverId = payload.hasNonNull("driverName") && !payload.get("driverName").asText().isBlank()
+                ? payload.get("driverName").asText().trim() : "";
 
         // Channel & Recipient determination:
         // Notification Platform uses Firebase FCM for channel 'PUSH' targeting userId (customerId/driverId)
@@ -69,8 +71,8 @@ public class NotificationTemplateMapper {
         switch (eventType) {
             case EVENT_TYPE_ORDER_DELIVERED:
                 subject = "Đơn hàng " + orderNumber + " đã được giao thành công";
-                content = String.format("Chào %s, đơn hàng %s đã được tài xế %s giao thành công đến địa chỉ %s. Cảm ơn quý khách!",
-                        recipientName, orderNumber, driverId, deliveryAddress);
+                content = String.format("Chào %s, đơn hàng %s đã được %s giao thành công đến địa chỉ %s. Cảm ơn quý khách!",
+                        recipientName, orderNumber, driverLabel(driverId), deliveryAddress);
                 priority = "NORMAL";
                 break;
 
@@ -84,30 +86,30 @@ public class NotificationTemplateMapper {
 
             case EVENT_TYPE_DRIVER_ASSIGNED:
                 subject = "Tài xế đã nhận giao đơn hàng " + orderNumber;
-                content = String.format("Chào %s, tài xế %s đã nhận giao đơn hàng %s của quý khách.",
-                        recipientName, driverId, orderNumber);
+                content = String.format("Chào %s, %s đã nhận giao đơn hàng %s của quý khách.",
+                        recipientName, driverLabel(driverId), orderNumber);
                 priority = "NORMAL";
                 break;
 
             case EVENT_TYPE_ORDER_PICKED_UP:
                 subject = "Đơn hàng " + orderNumber + " đã được lấy";
-                content = String.format("Chào %s, đơn hàng %s đã được lấy bởi tài xế %s và đang được xử lý.",
-                        recipientName, orderNumber, driverId);
+                content = String.format("Chào %s, đơn hàng %s đã được %s lấy và đang được xử lý.",
+                        recipientName, orderNumber, driverLabel(driverId));
                 priority = "NORMAL";
                 break;
 
             case EVENT_TYPE_ORDER_IN_TRANSIT:
                 subject = "Đơn hàng " + orderNumber + " đang trên đường giao";
-                content = String.format("Chào %s, tài xế %s đang trên đường giao đơn hàng %s tới địa chỉ: %s.",
-                        recipientName, driverId, orderNumber, deliveryAddress);
+                content = String.format("Chào %s, %s đang trên đường giao đơn hàng %s tới địa chỉ: %s.",
+                        recipientName, driverLabel(driverId), orderNumber, deliveryAddress);
                 priority = "NORMAL";
                 break;
 
             case EVENT_TYPE_DRIVER_REASSIGNED:
-                String newDriverId = payload.hasNonNull("newDriverId") ? payload.get("newDriverId").asText() : driverId;
+                String newDriverId = payload.hasNonNull("newDriverName") ? payload.get("newDriverName").asText().trim() : "";
                 subject = "Cập nhật tài xế cho đơn hàng " + orderNumber;
-                content = String.format("Chào %s, đơn hàng %s đã được chuyển giao cho tài xế mới: %s.",
-                        recipientName, orderNumber, newDriverId);
+                content = String.format("Chào %s, đơn hàng %s đã được chuyển giao cho %s.",
+                        recipientName, orderNumber, newDriverId.isBlank() ? "tài xế mới" : "tài xế mới " + newDriverId);
                 priority = "NORMAL";
                 break;
 
@@ -125,5 +127,10 @@ public class NotificationTemplateMapper {
         }
 
         return new NotificationPlatformRequest(recipient, channel, subject, content, priority);
+    }
+
+    /** "tài xế Nguyễn Văn B" when the name is known, otherwise just "tài xế". */
+    private static String driverLabel(String driverName) {
+        return driverName == null || driverName.isBlank() ? "tài xế" : "tài xế " + driverName;
     }
 }

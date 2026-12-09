@@ -87,6 +87,19 @@ public class DefaultNotificationPlatformClient implements NotificationPlatformCl
     @Inject
     ObjectMapper objectMapper;
 
+    /**
+     * EMAIL: deliver as an email to the customer's account address (Mailpit locally), resolved
+     * through user-service. PLATFORM: call the external Notification Platform over HTTP.
+     */
+    @ConfigProperty(name = "notification.delivery.mode", defaultValue = "PLATFORM")
+    String deliveryMode = "PLATFORM";
+
+    @Inject
+    UserContactClient userContactClient;
+
+    @Inject
+    EmailNotificationSender emailSender;
+
     private HttpClient httpClient;
     private BackoffCalculator backoffCalculator;
     private CircuitBreaker circuitBreaker;
@@ -198,6 +211,9 @@ public class DefaultNotificationPlatformClient implements NotificationPlatformCl
 
     @Override
     public NotificationPlatformResult sendNotification(NotificationPlatformRequest request, String eventId) {
+        if ("EMAIL".equalsIgnoreCase(deliveryMode)) {
+            return deliverByEmail(request, eventId);
+        }
         String base = (platformUrl != null && !platformUrl.isBlank()) ? platformUrl.trim() : "http://localhost:8085";
         if (base.endsWith("/")) {
             base = base.substring(0, base.length() - 1);
@@ -357,5 +373,38 @@ public class DefaultNotificationPlatformClient implements NotificationPlatformCl
             circuitBreaker.recordFailure(new IOException(lastErrorMsg != null ? lastErrorMsg : "Notification Platform unavailable (HTTP " + lastStatusCode + ")"));
         }
         return NotificationPlatformResult.failure(lastStatusCode, lastErrorMsg, retryAfterSeconds, attempts);
+    }
+
+    /**
+     * The request names the customer by account id (or already by email). The email is looked up
+     * in user-service; the request is updated to channel EMAIL and the real address so the stored
+     * Notification shows where it went. A missing address or an SMTP error is a retryable failure.
+     */
+    NotificationPlatformResult deliverByEmail(NotificationPlatformRequest request, String eventId) {
+        String recipient = request.getRecipient() != null ? request.getRecipient().trim() : "";
+        String email = recipient.contains("@") ? recipient
+                : (userContactClient != null ? userContactClient.findEmail(recipient).orElse(null) : null);
+        if (email == null || email.isBlank()) {
+            log.warn("Email notification for event '{}' not sent: no email found for recipient '{}'", eventId, recipient);
+            return NotificationPlatformResult.failure(404, "No email address found for recipient '" + recipient + "'", null, 1);
+        }
+        try {
+            emailSender.send(email, request.getSubject(), request.getContent());
+            request.setChannel("EMAIL");
+            request.setRecipient(email);
+            log.info("Email notification for event '{}' sent to {}", eventId, email);
+            return NotificationPlatformResult.success(java.util.UUID.randomUUID(), "SENT", 250, 1);
+        } catch (RuntimeException e) {
+            String reason = e.getMessage() != null ? e.getMessage() : e.getClass().getSimpleName();
+            log.warn("Email notification for event '{}' to {} failed: {}", eventId, email, reason);
+            return NotificationPlatformResult.failure(503, "Email delivery failed: " + reason, null, 1);
+        }
+    }
+
+    // For tests
+    void setEmailDelivery(String deliveryMode, UserContactClient userContactClient, EmailNotificationSender emailSender) {
+        this.deliveryMode = deliveryMode;
+        this.userContactClient = userContactClient;
+        this.emailSender = emailSender;
     }
 }

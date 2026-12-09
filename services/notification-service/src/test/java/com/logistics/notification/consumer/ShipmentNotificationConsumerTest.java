@@ -182,7 +182,7 @@ class ShipmentNotificationConsumerTest {
         assertThat(notification).isNotNull();
         assertThat(notification.getEventType()).isEqualTo("DRIVER_ASSIGNED");
         assertThat(notification.getSubject()).contains("ORD-20261022-ASG03");
-        assertThat(notification.getContent()).contains("drv-speedy-05");
+        assertThat(notification.getContent()).contains("tài xế").doesNotContain("drv-speedy-05");
     }
 
     @Test

@@ -40,6 +40,12 @@ public class UserController {
     @Inject
     UserService userService;
 
+    @Inject
+    com.logistics.user.service.DriverService driverService;
+
+    /** Scope another service needs to read a user's contact details. */
+    public static final String CONTACT_SCOPE = "users:read-contact";
+
     @GET
     @Path("/me")
     public Response getCurrentUser(@HeaderParam("Authorization") String authHeader) {
@@ -72,6 +78,20 @@ public class UserController {
             @PathParam("id") String id) {
         UserProfileDto profile = userService.getUserById(authHeader, id);
         return Response.ok(ApiResponse.ok("User details retrieved successfully", profile)).build();
+    }
+
+    /**
+     * Service-to-service only: the email and username of a user, for example so
+     * notification-service can email a customer about their order. Requires a SERVICE token
+     * for audience user-service with scope users:read-contact; user tokens are refused.
+     */
+    @GET
+    @Path("/{id}/contact")
+    public Response getUserContact(
+            @HeaderParam("Authorization") String authHeader,
+            @PathParam("id") String id) {
+        driverService.validateServiceCaller(authHeader, CONTACT_SCOPE);
+        return Response.ok(ApiResponse.ok("User contact retrieved successfully", userService.getUserContact(id))).build();
     }
 
     @POST
