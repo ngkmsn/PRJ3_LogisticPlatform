@@ -1,6 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons'
-import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useQuery } from '@tanstack/react-query'
 import * as Haptics from 'expo-haptics'
+import { LinearGradient } from 'expo-linear-gradient'
 import { router } from 'expo-router'
 import { useEffect, useRef, useState } from 'react'
 import { Animated, Pressable, StyleSheet, Text, View } from 'react-native'
@@ -8,6 +9,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { listDriverOrders } from '../api/endpoints'
 import type { DriverOrderDto } from '../api/types'
 import { colors, formatMoney } from '../components/ui'
+import { font, radius } from '../theme/tokens'
 import { detectNewAssignments } from './newAssignments'
 
 const POLL_MS = 10_000
@@ -15,12 +17,11 @@ const VISIBLE_MS = 10_000
 
 /**
  * Watches the driver's newly assigned orders on every driver screen and slides in a banner
- * (with a haptic buzz) when one appears. Shares its query with the Deliveries tab, so it adds
+ * (with a haptic buzz) when one appears. Shares its query with the "Chuyến" tab, so it adds
  * no extra requests while that tab is open.
  */
 export function NewOrderAlert() {
   const insets = useSafeAreaInsets()
-  const queryClient = useQueryClient()
   const assigned = useQuery({
     queryKey: ['driver-orders', 'active', 'ASSIGNED'],
     queryFn: () => listDriverOrders(0, 50, 'ASSIGNED'),
@@ -38,9 +39,7 @@ export function NewOrderAlert() {
     if (fresh.length === 0) return
     setAlert({ order: fresh[0], count: fresh.length })
     void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)
-    // Other driver lists (history, other statuses) should pick the new order up too.
-    void queryClient.invalidateQueries({ queryKey: ['driver-orders', 'list'] })
-  }, [assigned.data, queryClient])
+  }, [assigned.data])
 
   useEffect(() => {
     if (!alert) return
@@ -62,28 +61,35 @@ export function NewOrderAlert() {
     <Animated.View style={[local.wrap, { top: insets.top + 6, transform: [{ translateY: slide }] }]} pointerEvents="box-none">
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={`New delivery ${order.orderNumber}. Open it.`}
+        accessibilityLabel={`Đơn mới ${order.orderNumber}. Mở đơn.`}
         onPress={() => {
           dismiss()
           router.push(`/driver/order/${order.orderId}`)
         }}
         style={({ pressed }) => [local.card, pressed && { opacity: 0.9 }]}
       >
-        <View style={local.icon}>
-          <Ionicons name="cube" size={22} color="#fff" />
-        </View>
-        <View style={{ flex: 1, gap: 2 }}>
-          <Text style={local.title}>{count > 1 ? `${count} new deliveries assigned` : 'New delivery assigned'}</Text>
-          <Text style={local.body} numberOfLines={1}>
-            {order.recipientName} · {order.deliveryAddress}
-          </Text>
-          <Text style={local.meta} numberOfLines={1}>
-            {order.orderNumber} · collect {formatMoney(order.totalAmount)}
-          </Text>
-        </View>
-        <Pressable accessibilityRole="button" accessibilityLabel="Dismiss" hitSlop={12} onPress={dismiss}>
-          <Ionicons name="close" size={20} color="#c7d0dc" />
-        </Pressable>
+        <LinearGradient
+          colors={[colors.primaryDark, colors.primary]}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 1, y: 1 }}
+          style={local.fill}
+        >
+          <View style={local.icon}>
+            <Ionicons name="cube" size={22} color="#fff" />
+          </View>
+          <View style={{ flex: 1, gap: 2 }}>
+            <Text style={local.title}>{count > 1 ? `Bạn có ${count} đơn mới` : 'Bạn có đơn mới'}</Text>
+            <Text style={local.body} numberOfLines={1}>
+              {order.recipientName} · {order.deliveryAddress}
+            </Text>
+            <Text style={local.meta} numberOfLines={1}>
+              #{order.orderNumber} · Thu {formatMoney(order.totalAmount)}
+            </Text>
+          </View>
+          <Pressable accessibilityRole="button" accessibilityLabel="Đóng" hitSlop={12} onPress={dismiss}>
+            <Ionicons name="close" size={20} color="#C9DAFF" />
+          </Pressable>
+        </LinearGradient>
       </Pressable>
     </Animated.View>
   )
@@ -92,20 +98,17 @@ export function NewOrderAlert() {
 const local = StyleSheet.create({
   wrap: { position: 'absolute', left: 12, right: 12, zIndex: 1000 },
   card: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    backgroundColor: colors.navy,
-    borderRadius: 16,
-    padding: 14,
-    shadowColor: '#000',
+    borderRadius: radius.lg,
+    backgroundColor: colors.primaryDark,
+    shadowColor: colors.primaryDark,
     shadowOpacity: 0.25,
     shadowRadius: 12,
     shadowOffset: { width: 0, height: 6 },
     elevation: 8,
   },
-  icon: { width: 40, height: 40, borderRadius: 20, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' },
-  title: { color: '#fff', fontSize: 15, fontWeight: '700' },
-  body: { color: '#e3e8ef', fontSize: 14 },
-  meta: { color: '#9aa7b8', fontSize: 12 },
+  fill: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderRadius: radius.lg },
+  icon: { width: 40, height: 40, borderRadius: 20, backgroundColor: 'rgba(255,255,255,0.18)', alignItems: 'center', justifyContent: 'center' },
+  title: { color: '#FFFFFF', fontSize: 15, fontFamily: font.bold },
+  body: { color: '#E6EEFC', fontSize: 14, fontFamily: font.medium },
+  meta: { color: '#C9DAFF', fontSize: 12, fontFamily: font.regular },
 })

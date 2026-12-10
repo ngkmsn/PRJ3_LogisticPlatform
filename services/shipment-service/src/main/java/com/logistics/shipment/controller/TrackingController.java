@@ -27,6 +27,9 @@ public class TrackingController {
     @Inject
     TrackingService trackingService;
 
+    @Inject
+    com.logistics.shipment.security.AssignedDriverCheck assignedDriverCheck;
+
     @POST
     @Path("/location")
     public Response updateLocation(
@@ -139,8 +142,7 @@ public class TrackingController {
                 throw new com.logistics.shipment.exception.AccessDeniedException("Access denied: You do not own this order");
             }
         } else if (principal.getRole() == com.logistics.common.security.Role.DRIVER) {
-            boolean isAssigned = (assignment.getDriverId() != null && assignment.getDriverId().equalsIgnoreCase(principal.getUserId()));
-            if (!isAssigned) {
+            if (!assignedDriverCheck.isAssignedDriver(principal.getUserId(), assignment)) {
                 throw new com.logistics.shipment.exception.AccessDeniedException("Access denied: You are not the assigned driver for this order");
             }
         }

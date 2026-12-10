@@ -1,107 +1,165 @@
+import Ionicons from '@expo/vector-icons/Ionicons'
 import { useQueries, useQuery } from '@tanstack/react-query'
 import { router } from 'expo-router'
-import { Pressable, StyleSheet, Text, View } from 'react-native'
-import { listMyOrders } from '../../../api/endpoints'
-import type { OrderStatus } from '../../../api/types'
+import { useState } from 'react'
+import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native'
+import { getOrderTracking, listMyOrders } from '../../../api/endpoints'
 import { useAuth } from '../../../auth/AuthContext'
+import { EmptyState } from '../../../components/EmptyState'
+import { GradientHeader } from '../../../components/GradientHeader'
 import { OrderCard } from '../../../components/OrderCard'
-import { Button, colors, ErrorText, Loading, Muted, Screen, STATUS_LABELS, styles } from '../../../components/ui'
+import { SkeletonList } from '../../../components/Skeleton'
+import { Button, ErrorText, SectionTitle } from '../../../components/ui'
+import { ActivitySheet } from '../../../features/ActivitySheet'
+import { driverLine, hasDriver, ongoingOrders } from '../../../features/customerHome'
+import { color, font, radius, shadow, space } from '../../../theme/tokens'
+import { usePullRefresh } from '../../../features/usePullRefresh'
 
-/** Statuses summarised on the home screen; each tile opens the Orders tab filtered to it. */
-const SUMMARY: { status?: OrderStatus; label: string; color: string }[] = [
-  { status: 'PENDING', label: STATUS_LABELS.PENDING, color: colors.warning },
-  { status: 'ASSIGNED', label: STATUS_LABELS.ASSIGNED, color: colors.primary },
-  { status: 'PICKED_UP', label: STATUS_LABELS.PICKED_UP, color: '#7456d8' },
-  { status: 'IN_TRANSIT', label: STATUS_LABELS.IN_TRANSIT, color: '#7456d8' },
-  { status: 'DELIVERED', label: STATUS_LABELS.DELIVERED, color: colors.success },
-]
-
-const RECENT = 3
+/** One list call feeds both "Đơn đang giao" (filtered) and the bell (its 5 newest orders). */
+const RECENT_SIZE = 20
 
 export default function CustomerHome() {
   const { user } = useAuth()
+  const [address, setAddress] = useState('')
+  const [bellOpen, setBellOpen] = useState(false)
+
   const recent = useQuery({
-    queryKey: ['my-orders', 'recent'],
-    queryFn: () => listMyOrders(0, RECENT),
+    queryKey: ['my-orders', 'recent', RECENT_SIZE],
+    queryFn: () => listMyOrders(0, RECENT_SIZE),
     refetchInterval: 15_000,
   })
-  // size=1 is enough: only totalElements is used.
-  const counts = useQueries({
-    queries: SUMMARY.map((s) => ({
-      queryKey: ['my-orders', 'count', s.status],
-      queryFn: () => listMyOrders(0, 1, s.status),
-      refetchInterval: 15_000,
+  const orders = recent.data?.content ?? []
+  const ongoing = ongoingOrders(orders)
+
+  // Driver names for at most 3 cards; with no name yet (no GPS fix, tracking error) the line reads "Đã có tài xế".
+  const withDriver = ongoing.filter((o) => hasDriver(o.status))
+  const tracking = useQueries({
+    queries: withDriver.map((o) => ({
+      queryKey: ['tracking', o.id],
+      queryFn: () => getOrderTracking(o.id),
+      refetchInterval: 30_000,
+      retry: false,
     })),
   })
+  const driverNames = new Map(withDriver.map((o, i) => [o.id, tracking[i]?.data?.driverName ?? null]))
 
-  const refreshing = recent.isRefetching || counts.some((c) => c.isRefetching)
-  const refresh = () => {
-    void recent.refetch()
-    counts.forEach((c) => void c.refetch())
+  const pull = usePullRefresh(() => Promise.all([recent.refetch(), ...tracking.map((t) => t.refetch())]))
+
+  function startOrder() {
+    const value = address.trim()
+    router.push(value ? { pathname: '/customer/new', params: { address: value } } : '/customer/new')
+    setAddress('')
   }
 
   return (
-    <Screen refreshing={refreshing} onRefresh={refresh}>
-      <View style={{ gap: 2 }}>
-        <Text style={styles.subtitle}>Welcome back</Text>
-        <Text style={local.hello}>{user?.username}</Text>
-      </View>
+    <View style={local.root}>
+      <ScrollView
+        contentContainerStyle={local.content}
+        keyboardShouldPersistTaps="handled"
+        refreshControl={
+          <RefreshControl refreshing={pull.refreshing} onRefresh={pull.onRefresh} tintColor={color.primary} />
+        }
+      >
+        <GradientHeader style={local.header}>
+          <View style={local.headerRow}>
+            <View style={{ flexShrink: 1 }}>
+              <Text style={local.hi}>Xin chào 👋</Text>
+              <Text style={local.name} numberOfLines={1}>
+                {user?.username}
+              </Text>
+            </View>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Hoạt động gần đây"
+              hitSlop={8}
+              onPress={() => setBellOpen(true)}
+              style={({ pressed }) => [local.bell, pressed && { opacity: 0.7 }]}
+            >
+              <Ionicons name="notifications-outline" size={20} color="#FFFFFF" />
+            </Pressable>
+          </View>
+        </GradientHeader>
 
-      <Button title="+ New delivery" onPress={() => router.push('/customer/new')} />
+        <View style={local.send}>
+          <Text style={local.sendLabel}>GỬI HÀNG NGAY</Text>
+          <View style={local.addressRow}>
+            <View style={local.dot} />
+            <TextInput
+              accessibilityLabel="Giao đến đâu?"
+              placeholder="Giao đến đâu?"
+              placeholderTextColor="#9AA2B1"
+              value={address}
+              onChangeText={setAddress}
+              onSubmitEditing={startOrder}
+              returnKeyType="next"
+              style={local.addressInput}
+            />
+          </View>
+          <Button title="Tạo đơn giao hàng" icon="add-circle-outline" onPress={startOrder} />
+        </View>
 
-      <View style={local.grid}>
-        {SUMMARY.map((s, i) => (
-          <Pressable
-            key={s.label}
-            accessibilityRole="button"
-            accessibilityLabel={`${s.label} orders`}
-            onPress={() => router.navigate({ pathname: '/customer/orders', params: { status: s.status } })}
-            style={({ pressed }) => [local.tile, pressed && { opacity: 0.7 }]}
-          >
-            <Text style={[local.tileValue, { color: s.color }]}>{counts[i].data?.totalElements ?? '–'}</Text>
-            <Text style={local.tileLabel} numberOfLines={1}>
-              {s.label}
-            </Text>
-          </Pressable>
-        ))}
-      </View>
+        <View style={local.section}>
+          <SectionTitle title="Đơn đang giao" action={{ label: 'Xem tất cả', onPress: () => router.navigate('/customer/orders') }} />
+          {recent.isPending ? (
+            <View style={{ marginHorizontal: -space.lg }}>
+              <SkeletonList count={2} />
+            </View>
+          ) : recent.isError ? (
+            <ErrorText>{recent.error.message}</ErrorText>
+          ) : ongoing.length === 0 ? (
+            <EmptyState
+              icon="cube-outline"
+              title="Chưa có đơn nào đang giao"
+              message="Nhập địa chỉ nhận ở trên để gửi hàng ngay."
+            />
+          ) : (
+            ongoing.map((o) => (
+              <OrderCard key={o.id} order={o} variant="home" driver={driverLine(o.status, driverNames.get(o.id))} />
+            ))
+          )}
+        </View>
+      </ScrollView>
 
-      <View style={local.sectionHeader}>
-        <Text style={styles.title}>Recent orders</Text>
-        {recent.data && recent.data.totalElements > RECENT ? (
-          <Pressable accessibilityRole="button" hitSlop={10} onPress={() => router.navigate('/customer/orders')}>
-            <Text style={{ color: colors.primary, fontSize: 15 }}>See all ({recent.data.totalElements})</Text>
-          </Pressable>
-        ) : null}
-      </View>
-
-      {recent.isPending ? (
-        <Loading label="Loading your orders…" />
-      ) : recent.isError ? (
-        <ErrorText>{recent.error.message}</ErrorText>
-      ) : recent.data.content.length === 0 ? (
-        <Muted>You have no orders yet. Create your first delivery above.</Muted>
-      ) : (
-        recent.data.content.map((o) => <OrderCard key={o.id} order={o} />)
-      )}
-    </Screen>
+      <ActivitySheet visible={bellOpen} onClose={() => setBellOpen(false)} orders={orders} />
+    </View>
   )
 }
 
 const local = StyleSheet.create({
-  hello: { fontSize: 24, fontWeight: '700', color: colors.text },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
-  tile: {
-    flexGrow: 1,
-    flexBasis: '45%',
-    backgroundColor: colors.card,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: colors.border,
-    padding: 14,
-    gap: 4,
+  root: { flex: 1, backgroundColor: color.bg },
+  content: { paddingBottom: 40 },
+  header: { paddingBottom: 64 },
+  headerRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: space.md },
+  hi: { color: '#C9DAFF', fontSize: 14, fontFamily: font.medium },
+  name: { color: '#FFFFFF', fontSize: 22, fontFamily: font.bold, marginTop: 2 },
+  bell: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: 'rgba(255,255,255,0.18)',
+    alignItems: 'center',
+    justifyContent: 'center',
   },
-  tileValue: { fontSize: 26, fontWeight: '700' },
-  tileLabel: { color: colors.muted, fontSize: 13 },
-  sectionHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 4 },
+  send: {
+    marginTop: -48,
+    marginHorizontal: space.lg,
+    backgroundColor: color.card,
+    borderRadius: radius.lg,
+    padding: space.lg,
+    gap: space.md,
+    ...shadow.card,
+  },
+  sendLabel: { fontSize: 12, fontFamily: font.semibold, color: color.muted, letterSpacing: 0.3 },
+  addressRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.md,
+    height: 48,
+    paddingHorizontal: space.md,
+    borderRadius: radius.md,
+    backgroundColor: color.bg,
+  },
+  dot: { width: 10, height: 10, borderRadius: 5, backgroundColor: color.danger },
+  addressInput: { flex: 1, height: '100%', fontSize: 15, fontFamily: font.regular, color: color.text },
+  section: { paddingHorizontal: space.lg, gap: space.md },
 })

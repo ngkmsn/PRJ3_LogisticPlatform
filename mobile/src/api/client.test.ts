@@ -42,9 +42,14 @@ describe('apiFetch', () => {
     expect(new Headers(init.headers).get('Authorization')).toBe('Bearer t1')
   })
 
+  it('translates an English backend message', async () => {
+    fetchMock.mockResolvedValue(jsonResponse(404, { success: false, message: 'Order not found with identifier: 9' }))
+    await expect(apiFetch('/api/x')).rejects.toMatchObject({ status: 404, message: 'Không tìm thấy đơn hàng.' })
+  })
+
   it('throws the backend message and does not sign out on 403', async () => {
-    fetchMock.mockResolvedValue(jsonResponse(403, { success: false, message: 'nope' }))
-    await expect(apiFetch('/api/x')).rejects.toMatchObject({ status: 403, message: 'nope' })
+    fetchMock.mockResolvedValue(jsonResponse(403, { success: false, message: 'Bạn không có quyền' }))
+    await expect(apiFetch('/api/x')).rejects.toMatchObject({ status: 403, message: 'Bạn không có quyền' })
     expect(onUnauthorized).not.toHaveBeenCalled()
   })
 
@@ -54,8 +59,18 @@ describe('apiFetch', () => {
     expect(onUnauthorized).toHaveBeenCalledTimes(1)
   })
 
-  it('names the server when it cannot be reached', async () => {
+  it('gives a Vietnamese message when the server cannot be reached', async () => {
     fetchMock.mockRejectedValue(new TypeError('Network request failed'))
-    await expect(apiFetch('/api/x')).rejects.toMatchObject({ status: 0, message: 'Cannot reach server at http://gw:8080' })
+    await expect(apiFetch('/api/x')).rejects.toMatchObject({ status: 0, message: 'Không kết nối được máy chủ. Kiểm tra mạng rồi thử lại.' })
+  })
+
+  it.each([502, 503, 504])('gives a friendly message for gateway status %i', async (status) => {
+    fetchMock.mockResolvedValue(jsonResponse(status, {}))
+    await expect(apiFetch('/api/x')).rejects.toMatchObject({ status, message: 'Hệ thống đang bận, vui lòng thử lại sau ít phút.' })
+  })
+
+  it('falls back to a status-code message when the backend sends none', async () => {
+    fetchMock.mockResolvedValue(jsonResponse(500, {}))
+    await expect(apiFetch('/api/x')).rejects.toMatchObject({ status: 500, message: 'Có lỗi xảy ra (mã 500).' })
   })
 })

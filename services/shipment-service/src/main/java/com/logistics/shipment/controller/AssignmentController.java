@@ -149,6 +149,18 @@ public class AssignmentController {
         return getDriverOrders(authHeader, page, size, status);
     }
 
+    @GET
+    @Path("/my-deliveries")
+    public Response getMyDeliveries(
+            @HeaderParam("Authorization") String authHeader,
+            @QueryParam("page") @DefaultValue("0") int page,
+            @QueryParam("size") @DefaultValue("20") int size,
+            @QueryParam("outcome") String outcome) {
+        com.logistics.shipment.dto.PagedResponse<com.logistics.shipment.dto.DriverDeliveryDto> deliveries =
+                assignmentService.getDriverDeliveries(authHeader, page, size, outcome);
+        return Response.ok(ApiResponse.ok("Driver deliveries retrieved successfully", deliveries)).build();
+    }
+
     @POST
     @Path("/{orderId}/pickup")
     public Response confirmPickup(

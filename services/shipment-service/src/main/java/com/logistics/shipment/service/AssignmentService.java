@@ -133,6 +133,15 @@ public interface AssignmentService {
     java.util.List<com.logistics.shipment.dto.AssignmentHistoryDto> getAssignmentHistory(String authHeader, String orderId);
 
     /**
+     * Lists the calling driver's finished deliveries (delivered or failed), newest first,
+     * derived from assignment history so failures survive reassignment.
+     *
+     * @param outcome optional filter: DELIVERED or FAILED
+     */
+    com.logistics.shipment.dto.PagedResponse<com.logistics.shipment.dto.DriverDeliveryDto> getDriverDeliveries(
+            String authHeader, int page, int size, String outcome);
+
+    /**
      * Retrieves paged list of orders assigned to the currently authenticated driver (PB-038).
      * Validates that caller has DRIVER role, resolves driver identity securely from token,
      * and strictly returns only assignments belonging to this driver.

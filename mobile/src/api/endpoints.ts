@@ -3,10 +3,13 @@ import type {
   AssignmentStatus,
   Availability,
   CreateOrderBody,
+  DeliveryOutcome,
+  DriverDeliveryDto,
   DriverAvailabilityDto,
   DriverOrderDto,
   DriverProfileDto,
   LoginResponse,
+  OrderDirections,
   OrderDto,
   OrderStatus,
   OrderStatusHistoryDto,
@@ -56,6 +59,10 @@ export function getOrderTracking(id: string): Promise<OrderTrackingDto> {
 
 // ---- Driver ----
 
+export function getOrderDirections(orderId: string): Promise<OrderDirections> {
+  return apiFetch<OrderDirections>(`/api/shipments/map/orders/${encodeURIComponent(orderId)}/directions`)
+}
+
 export function getMyDriverProfile(): Promise<DriverProfileDto> {
   return apiFetch<DriverProfileDto>('/api/drivers/me')
 }
@@ -70,6 +77,23 @@ export function setMyAvailability(availability: Availability): Promise<DriverAva
 export function listDriverOrders(page = 0, size = 10, status?: AssignmentStatus): Promise<Paged<DriverOrderDto>> {
   const filter = status ? `&status=${status}` : ''
   return apiFetch<Paged<DriverOrderDto>>(`/api/shipments/assignments/my-orders?page=${page}&size=${size}${filter}`)
+}
+
+/** The driver's finished delivery attempts (delivered or failed), newest first. */
+export function listMyDeliveries(page = 0, size = 20, outcome?: DeliveryOutcome): Promise<Paged<DriverDeliveryDto>> {
+  const filter = outcome ? `&outcome=${outcome}` : ''
+  return apiFetch<Paged<DriverDeliveryDto>>(`/api/shipments/assignments/my-deliveries?page=${page}&size=${size}${filter}`)
+}
+
+/** Every finished delivery attempt, for statistics (pages of 100, capped at 1,000 rows). */
+export async function listAllMyDeliveries(): Promise<DriverDeliveryDto[]> {
+  const all: DriverDeliveryDto[] = []
+  for (let page = 0; page < 10; page++) {
+    const res = await listMyDeliveries(page, 100)
+    all.push(...res.content)
+    if (page + 1 >= res.totalPages) break
+  }
+  return all
 }
 
 /** There is no driver-scoped "get one" endpoint, so walk the driver's pages until the order shows up. */

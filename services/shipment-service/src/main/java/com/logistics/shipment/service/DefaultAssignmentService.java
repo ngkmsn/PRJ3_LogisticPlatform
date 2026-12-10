@@ -915,6 +915,94 @@ public class DefaultAssignmentService implements AssignmentService {
     }
 
     @Override
+    public PagedResponse<com.logistics.shipment.dto.DriverDeliveryDto> getDriverDeliveries(
+            String authHeader, int page, int size, String outcome) {
+        AuthPrincipal driver = resolveAuthenticatedDriver(authHeader, "view delivery history");
+        String userId = driver.getUserId();
+
+        String driverProfileId = null;
+        if (driverClient != null) {
+            try {
+                Optional<EligibleDriver> driverOpt = driverClient.findDriverByUserId(userId);
+                if (driverOpt.isEmpty()) {
+                    driverOpt = driverClient.findDriverById(userId);
+                }
+                if (driverOpt.isPresent()) {
+                    driverProfileId = driverOpt.get().getDriverId();
+                }
+            } catch (Exception e) {
+                log.warn("Failed to resolve driver profile from driverClient for userId '{}': {}", userId, e.getMessage());
+            }
+        }
+        String driverId = driverProfileId != null ? driverProfileId : userId;
+
+        AssignmentActionType wanted = null;
+        if (outcome != null && !outcome.trim().isEmpty()) {
+            switch (outcome.trim().toUpperCase()) {
+                case "DELIVERED" -> wanted = AssignmentActionType.DELIVER;
+                case "FAILED" -> wanted = AssignmentActionType.DELIVERY_FAILED;
+                default -> throw new IllegalArgumentException("Invalid outcome: " + outcome);
+            }
+        }
+
+        List<AssignmentHistory> finished = assignmentHistoryRepository.findByDriverAndActionTypes(
+                driverId, List.of(AssignmentActionType.DELIVER, AssignmentActionType.DELIVERY_FAILED));
+        if (wanted != null) {
+            final AssignmentActionType filter = wanted;
+            finished = finished.stream().filter(h -> h.getActionType() == filter).collect(Collectors.toList());
+        }
+
+        List<AssignmentHistory> pickups = assignmentHistoryRepository.findByDriverAndActionTypes(
+                driverId, List.of(AssignmentActionType.PICKUP));
+
+        int safeSize = size > 0 ? size : 20;
+        int safePage = Math.max(page, 0);
+        int from = (int) Math.min((long) safePage * safeSize, finished.size());
+        int to = Math.min(from + safeSize, finished.size());
+
+        List<com.logistics.shipment.dto.DriverDeliveryDto> content = finished.subList(from, to).stream()
+                .map(h -> toDeliveryDto(h, pickups))
+                .collect(Collectors.toList());
+
+        return PagedResponse.of(content, safePage, safeSize, finished.size());
+    }
+
+    private com.logistics.shipment.dto.DriverDeliveryDto toDeliveryDto(AssignmentHistory row, List<AssignmentHistory> pickups) {
+        Instant pickedUpAt = pickups.stream()
+                .filter(p -> p.getOrderId().equals(row.getOrderId()) && !p.getCreatedAt().isAfter(row.getCreatedAt()))
+                .map(AssignmentHistory::getCreatedAt)
+                .max(java.util.Comparator.naturalOrder())
+                .orElse(null);
+
+        Assignment assignment = assignmentRepository.findByOrderId(row.getOrderId()).orElse(null);
+
+        boolean failed = row.getActionType() == AssignmentActionType.DELIVERY_FAILED;
+        String failureReason = null;
+        String failureNotes = null;
+        if (failed && row.getReason() != null) {
+            String reason = row.getReason();
+            int sep = reason.indexOf(" - ");
+            if (sep >= 0) {
+                failureReason = reason.substring(0, sep);
+                failureNotes = reason.substring(sep + 3);
+            } else {
+                failureReason = reason;
+            }
+        }
+
+        return new com.logistics.shipment.dto.DriverDeliveryDto(
+                row.getOrderId(),
+                assignment != null ? assignment.getOrderNumber() : null,
+                assignment != null ? assignment.getDeliveryAddress() : null,
+                failed ? "FAILED" : "DELIVERED",
+                row.getCreatedAt(),
+                pickedUpAt,
+                assignment != null ? assignment.getTotalAmount() : null,
+                failureReason,
+                failureNotes);
+    }
+
+    @Override
     @Transactional
     public Assignment confirmPickup(String authHeader, String orderId, ConfirmPickupRequest request) {
         AuthPrincipal driver = resolveAuthenticatedDriver(authHeader, "confirm order pickup");
