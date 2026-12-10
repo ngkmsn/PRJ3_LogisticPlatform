@@ -60,13 +60,7 @@ export default function CustomerOrderDetail() {
   const redelivering = isRedelivering(rows)
 
   return (
-    <Screen
-      refreshing={order.isRefetching || history.isRefetching}
-      onRefresh={() => {
-        void order.refetch()
-        void history.refetch()
-      }}
-    >
+    <Screen onRefresh={() => Promise.all([order.refetch(), history.refetch()])}>
       <Card>
         <Text style={local.number}>#{o.orderNumber}</Text>
         <Text style={[local.status, o.status === 'CANCELLED' && { color: color.muted }]}>

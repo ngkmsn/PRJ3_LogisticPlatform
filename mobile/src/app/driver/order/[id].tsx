@@ -13,6 +13,7 @@ import { confirmDelivered } from '../../../features/confirmDelivered'
 import { mapsUrl, navigationTarget, showsRoute } from '../../../features/navigation'
 import { canReportFailure, driverActionBody, nextDriverAction } from '../../../features/rules'
 import { color, font, shadow, space } from '../../../theme/tokens'
+import { usePullRefresh } from '../../../features/usePullRefresh'
 
 export default function DriverOrderDetail() {
   const { id } = useLocalSearchParams<{ id: string }>()
@@ -23,11 +24,12 @@ export default function DriverOrderDetail() {
   const [error, setError] = useState<string | null>(null)
   const [notes, setNotes] = useState('')
   const [failing, setFailing] = useState(false)
+  const pull = usePullRefresh(() => orders.refetch())
 
   if (orders.isPending) return <Loading />
   if (orders.isError) {
     return (
-      <Screen onRefresh={() => void orders.refetch()}>
+      <Screen onRefresh={() => orders.refetch()}>
         <ErrorText>{orders.error.message}</ErrorText>
       </Screen>
     )
@@ -67,7 +69,7 @@ export default function DriverOrderDetail() {
         contentContainerStyle={local.content}
         keyboardShouldPersistTaps="handled"
         refreshControl={
-          <RefreshControl refreshing={orders.isRefetching} onRefresh={() => void orders.refetch()} tintColor={color.primary} />
+          <RefreshControl refreshing={pull.refreshing} onRefresh={pull.onRefresh} tintColor={color.primary} />
         }
       >
         <Card>

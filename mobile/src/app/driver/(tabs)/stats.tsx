@@ -19,7 +19,7 @@ export default function DriverStatsScreen() {
   if (deliveries.isPending) return <SkeletonList count={3} />
   if (deliveries.isError || !stats) {
     return (
-      <Screen onRefresh={() => void deliveries.refetch()}>
+      <Screen onRefresh={() => deliveries.refetch()}>
         <ErrorText>{deliveries.error?.message ?? 'Không tải được số liệu giao hàng.'}</ErrorText>
       </Screen>
     )
@@ -27,7 +27,7 @@ export default function DriverStatsScreen() {
 
   const { today, week, allTime } = stats
   return (
-    <Screen refreshing={deliveries.isRefetching} onRefresh={() => void deliveries.refetch()}>
+    <Screen onRefresh={() => deliveries.refetch()}>
       <Card>
         <Text style={local.group}>Hôm nay</Text>
         <View style={local.tiles}>

@@ -16,6 +16,9 @@ import {
 import { statusLabel } from '../copy/vi'
 import { color, font, radius, shadow, space } from '../theme/tokens'
 import type { IoniconName } from './tabIcon'
+import { usePullRefresh } from '../features/usePullRefresh'
+
+const noop = () => undefined
 
 export { formatMoney, formatTime as formatDateTime } from '../copy/vi'
 
@@ -24,13 +27,13 @@ export const colors = color
 
 export function Screen({
   children,
-  refreshing,
   onRefresh,
 }: {
   children: ReactNode
-  refreshing?: boolean
-  onRefresh?: () => void
+  /** Called on the user's pull; return the refetch promise so the spinner lasts until it settles. */
+  onRefresh?: () => Promise<unknown> | void
 }) {
+  const pull = usePullRefresh(onRefresh ?? noop)
   return (
     <ScrollView
       style={styles.screen}
@@ -38,7 +41,7 @@ export function Screen({
       keyboardShouldPersistTaps="handled"
       contentInsetAdjustmentBehavior="automatic"
       refreshControl={
-        onRefresh ? <RefreshControl refreshing={!!refreshing} onRefresh={onRefresh} tintColor={color.primary} /> : undefined
+        onRefresh ? <RefreshControl refreshing={pull.refreshing} onRefresh={pull.onRefresh} tintColor={color.primary} /> : undefined
       }
     >
       {children}

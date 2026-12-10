@@ -8,6 +8,7 @@ import { uniqueByKey } from './paging'
 import { SkeletonList } from './Skeleton'
 import type { IoniconName } from './tabIcon'
 import { ErrorText, Muted, styles } from './ui'
+import { usePullRefresh } from '../features/usePullRefresh'
 
 // Pure helpers live in ./paging so tests can import them without native modules.
 export { nextPageParam, uniqueByKey } from './paging'
@@ -34,6 +35,7 @@ export function PagedList<T>({
   /** Optional call to action on the empty state, e.g. "Tạo đơn đầu tiên". */
   emptyAction?: { label: string; onPress: () => void }
 }) {
+  const pull = usePullRefresh(() => query.refetch())
   if (query.isPending) return <SkeletonList count={4} />
   if (query.isError) {
     return (
@@ -69,11 +71,7 @@ export function PagedList<T>({
         if (query.hasNextPage && !query.isFetchingNextPage) void query.fetchNextPage()
       }}
       refreshControl={
-        <RefreshControl
-          tintColor={color.primary}
-          refreshing={query.isRefetching && !query.isFetchingNextPage}
-          onRefresh={() => void query.refetch()}
-        />
+        <RefreshControl tintColor={color.primary} refreshing={pull.refreshing} onRefresh={pull.onRefresh} />
       }
     />
   )

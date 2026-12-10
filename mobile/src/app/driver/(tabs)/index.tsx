@@ -34,6 +34,7 @@ import { mapsUrl, navigationTarget, showsRoute } from '../../../features/navigat
 import { pickNextOrder } from '../../../features/nextOrder'
 import { driverActionBody, nextDriverAction } from '../../../features/rules'
 import { color, font, radius, shadow, space } from '../../../theme/tokens'
+import { usePullRefresh } from '../../../features/usePullRefresh'
 
 /** Statuses the driver still has to act on. Fetched per status so they never fall off a page. */
 const ACTIVE: AssignmentStatus[] = ['IN_TRANSIT', 'PICKED_UP', 'ASSIGNED']
@@ -57,6 +58,7 @@ export default function DriverHome() {
     })),
   })
 
+  const pull = usePullRefresh(refresh)
   const onDuty = profile.data?.availability === 'AVAILABLE'
   const loading = current.some((q) => q.isPending)
   const failed = current.find((q) => q.isError)?.error
@@ -93,9 +95,7 @@ export default function DriverHome() {
   }
 
   function refresh() {
-    void profile.refetch()
-    void deliveries.refetch()
-    current.forEach((q) => void q.refetch())
+    return Promise.all([profile.refetch(), deliveries.refetch(), ...current.map((q) => q.refetch())])
   }
 
   const finishedToday = today ? today.delivered + today.failed : 0
@@ -110,7 +110,7 @@ export default function DriverHome() {
       style={local.root}
       contentContainerStyle={local.content}
       refreshControl={
-        <RefreshControl refreshing={current.some((q) => q.isRefetching)} onRefresh={refresh} tintColor={color.primary} />
+        <RefreshControl refreshing={pull.refreshing} onRefresh={pull.onRefresh} tintColor={color.primary} />
       }
     >
       <GradientHeader>

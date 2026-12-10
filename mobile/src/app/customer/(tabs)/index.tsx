@@ -13,6 +13,7 @@ import { Button, ErrorText, SectionTitle } from '../../../components/ui'
 import { ActivitySheet } from '../../../features/ActivitySheet'
 import { driverLine, hasDriver, ongoingOrders } from '../../../features/customerHome'
 import { color, font, radius, shadow, space } from '../../../theme/tokens'
+import { usePullRefresh } from '../../../features/usePullRefresh'
 
 /** One list call feeds both "Đơn đang giao" (filtered) and the bell (its 5 newest orders). */
 const RECENT_SIZE = 20
@@ -42,6 +43,8 @@ export default function CustomerHome() {
   })
   const driverNames = new Map(withDriver.map((o, i) => [o.id, tracking[i]?.data?.driverName ?? null]))
 
+  const pull = usePullRefresh(() => Promise.all([recent.refetch(), ...tracking.map((t) => t.refetch())]))
+
   function startOrder() {
     const value = address.trim()
     router.push(value ? { pathname: '/customer/new', params: { address: value } } : '/customer/new')
@@ -54,14 +57,7 @@ export default function CustomerHome() {
         contentContainerStyle={local.content}
         keyboardShouldPersistTaps="handled"
         refreshControl={
-          <RefreshControl
-            refreshing={recent.isRefetching}
-            onRefresh={() => {
-              void recent.refetch()
-              tracking.forEach((t) => void t.refetch())
-            }}
-            tintColor={color.primary}
-          />
+          <RefreshControl refreshing={pull.refreshing} onRefresh={pull.onRefresh} tintColor={color.primary} />
         }
       >
         <GradientHeader style={local.header}>
