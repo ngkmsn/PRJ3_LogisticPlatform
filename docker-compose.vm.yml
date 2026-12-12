@@ -8,14 +8,13 @@
 # Only Caddy (80/443) is published (set GATEWAY_PORT=127.0.0.1:8080 in .env); every other port is bound to 127.0.0.1 through .env
 # (POSTGRES_PORT=127.0.0.1:5432 and so on) and reached over an SSH tunnel when needed.
 # ------------------------------------------------------------------------------
-# One key signs both user and service tokens: user-service checks service tokens (for example
-# shipment-service listing drivers) with the user-token key, so two different keys make those
-# calls fail with "Access denied: Insufficient permissions to query driver data".
+# User tokens and service-to-service tokens use separate keys: a leaked user key cannot mint a
+# service token, and the other way round.
 x-vm-secrets: &vm-secrets
   SECURITY_JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET in .env}
   JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET in .env}
-  SECURITY_JWT_SERVICE_SECRET: ${JWT_SECRET:?set JWT_SECRET in .env}
-  SERVICE_JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET in .env}
+  SECURITY_JWT_SERVICE_SECRET: ${SERVICE_JWT_SECRET:?set SERVICE_JWT_SECRET in .env}
+  SERVICE_JWT_SECRET: ${SERVICE_JWT_SECRET:?set SERVICE_JWT_SECRET in .env}
 
 services:
   user-service:

@@ -5,6 +5,7 @@ import io.jsonwebtoken.ExpiredJwtException;
 import io.jsonwebtoken.JwtException;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.security.Keys;
+import io.jsonwebtoken.security.SignatureException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -26,14 +27,29 @@ public class JwtTokenProvider {
     private static final Logger log = LoggerFactory.getLogger(JwtTokenProvider.class);
 
     private final SecretKey signingKey;
+    // Key that signs service-to-service tokens (role SERVICE); null when it equals signingKey.
+    private final SecretKey serviceKey;
     private final long expirationMs;
     private final String issuer;
 
+    /** One key for user tokens and service tokens alike. */
     public JwtTokenProvider(String secret, long expirationMs, String issuer) {
+        this(secret, null, expirationMs, issuer);
+    }
+
+    /**
+     * Separate keys: user tokens must be signed with {@code secret} and service tokens
+     * (role SERVICE, minted by {@link ServiceTokenProvider}) with {@code serviceSecret}.
+     * A blank or identical {@code serviceSecret} means one key for both.
+     */
+    public JwtTokenProvider(String secret, String serviceSecret, long expirationMs, String issuer) {
         if (secret == null || secret.isBlank()) {
             throw new IllegalArgumentException("JWT secret must not be null or blank");
         }
         this.signingKey = createSigningKey(secret);
+        this.serviceKey = (serviceSecret == null || serviceSecret.isBlank() || serviceSecret.equals(secret))
+                ? null
+                : createSigningKey(serviceSecret);
         this.expirationMs = expirationMs;
         this.issuer = (issuer != null && !issuer.isBlank()) ? issuer : "logistics-platform";
     }
@@ -93,10 +109,7 @@ public class JwtTokenProvider {
             return false;
         }
         try {
-            Jwts.parser()
-                    .verifyWith(signingKey)
-                    .build()
-                    .parseSignedClaims(token);
+            parseClaims(token);
             return true;
         } catch (ExpiredJwtException e) {
             log.warn("JWT token is expired: {}", e.getMessage());
@@ -114,8 +127,38 @@ public class JwtTokenProvider {
      * @throws JwtException if token is invalid or expired
      */
     public Claims extractClaims(String token) {
+        return parseClaims(token);
+    }
+
+    /**
+     * Verifies the signature with the key that matches the token's kind. With one shared key
+     * this is a plain parse; with separate keys a service-role token must carry the service
+     * key's signature and any other token the user key's, so neither key can mint the other kind.
+     */
+    private Claims parseClaims(String token) {
+        if (serviceKey == null) {
+            return parseWith(signingKey, token);
+        }
+        Claims claims;
+        boolean signedWithServiceKey = false;
+        try {
+            claims = parseWith(signingKey, token);
+        } catch (SignatureException e) {
+            claims = parseWith(serviceKey, token);
+            signedWithServiceKey = true;
+        }
+        boolean serviceRole = ServiceTokenClaims.ROLE_SERVICE.equalsIgnoreCase(claims.get(ServiceTokenClaims.CLAIM_ROLE, String.class));
+        if (serviceRole != signedWithServiceKey) {
+            throw new SignatureException(serviceRole
+                    ? "Service token must be signed with the service key"
+                    : "User token must be signed with the user key");
+        }
+        return claims;
+    }
+
+    private static Claims parseWith(SecretKey key, String token) {
         return Jwts.parser()
-                .verifyWith(signingKey)
+                .verifyWith(key)
                 .build()
                 .parseSignedClaims(token)
                 .getPayload();

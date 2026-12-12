@@ -14,10 +14,12 @@ public class SecurityConfig {
     @ApplicationScoped
     public JwtTokenProvider jwtTokenProvider(
             @ConfigProperty(name = "security.jwt.secret", defaultValue = "404E635266556A586E3272357538782F413F4428472B4B6250645367566B5970") String secret,
+            // Service tokens are signed with this key; separate from the user key on the VM.
+            @ConfigProperty(name = "security.jwt.service.secret", defaultValue = "404E635266556A586E3272357538782F413F4428472B4B6250645367566B5970") String serviceSecret,
             @ConfigProperty(name = "security.jwt.expiration-ms", defaultValue = "86400000") long expirationMs,
             @ConfigProperty(name = "security.jwt.issuer", defaultValue = "logistics-platform") String issuer
     ) {
-        return new JwtTokenProvider(secret, expirationMs, issuer);
+        return new JwtTokenProvider(secret, serviceSecret, expirationMs, issuer);
     }
 
     @Produces

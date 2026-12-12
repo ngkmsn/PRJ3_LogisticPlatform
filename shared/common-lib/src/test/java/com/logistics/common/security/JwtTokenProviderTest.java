@@ -5,6 +5,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import java.util.Date;
+import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -71,5 +72,61 @@ class JwtTokenProviderTest {
 
         assertThat(token).isNotBlank();
         assertThat(shortSecretProvider.validateToken(token)).isTrue();
+    }
+
+    // ---- Separate keys for user tokens and service tokens -------------------------------------
+
+    private static final String SERVICE_SECRET = "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210";
+
+    private JwtTokenProvider withServiceKey() {
+        return new JwtTokenProvider(SECRET, SERVICE_SECRET, EXPIRATION_MS, ISSUER);
+    }
+
+    @Test
+    void serviceKey_acceptsServiceTokenSignedWithServiceKey() {
+        String token = new ServiceTokenProvider("shipment-service", SERVICE_SECRET, ISSUER, 300L)
+                .generateToken("user-service", Set.of("driver:read"));
+
+        JwtTokenProvider provider = withServiceKey();
+        assertThat(provider.validateToken(token)).isTrue();
+        assertThat(provider.extractRole(token)).isEqualTo("SERVICE");
+    }
+
+    @Test
+    void serviceKey_stillAcceptsUserTokens() {
+        JwtTokenProvider provider = withServiceKey();
+        String token = provider.generateToken("user-1", "dispatcher", "d@x.y", "DISPATCHER");
+
+        assertThat(provider.validateToken(token)).isTrue();
+        assertThat(provider.extractRole(token)).isEqualTo("DISPATCHER");
+    }
+
+    @Test
+    void serviceKey_rejectsServiceRoleSignedWithUserKey() {
+        String token = new ServiceTokenProvider("shipment-service", SECRET, ISSUER, 300L)
+                .generateToken("user-service", Set.of("driver:read"));
+
+        JwtTokenProvider provider = withServiceKey();
+        assertThat(provider.validateToken(token)).isFalse();
+        assertThatThrownBy(() -> provider.extractClaims(token)).isInstanceOf(JwtException.class);
+    }
+
+    @Test
+    void serviceKey_rejectsUserRoleSignedWithServiceKey() {
+        String token = new JwtTokenProvider(SERVICE_SECRET, EXPIRATION_MS, ISSUER)
+                .generateToken("user-1", "admin", "a@x.y", "ADMIN");
+
+        JwtTokenProvider provider = withServiceKey();
+        assertThat(provider.validateToken(token)).isFalse();
+        assertThatThrownBy(() -> provider.extractClaims(token)).isInstanceOf(JwtException.class);
+    }
+
+    @Test
+    void sameKeyForBoth_keepsTheOldBehaviour() {
+        String serviceToken = new ServiceTokenProvider("shipment-service", SECRET, ISSUER, 300L)
+                .generateToken("user-service", Set.of("driver:read"));
+
+        assertThat(new JwtTokenProvider(SECRET, SECRET, EXPIRATION_MS, ISSUER).validateToken(serviceToken)).isTrue();
+        assertThat(jwtTokenProvider.validateToken(serviceToken)).isTrue();
     }
 }

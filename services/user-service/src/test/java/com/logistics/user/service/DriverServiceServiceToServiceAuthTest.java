@@ -32,7 +32,10 @@ import static org.mockito.Mockito.when;
 @ExtendWith(MockitoExtension.class)
 class DriverServiceServiceToServiceAuthTest {
 
-    private static final String SECRET = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
+    // Deployments use different keys for user tokens and service tokens; the tests must too,
+    // or a service token checked with the user key passes by accident.
+    private static final String USER_SECRET = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
+    private static final String SERVICE_SECRET = "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210";
     private static final String ISSUER = "logistics-platform";
 
     @Mock
@@ -50,9 +53,9 @@ class DriverServiceServiceToServiceAuthTest {
 
     @BeforeEach
     void setUp() {
-        jwtTokenProvider = new JwtTokenProvider(SECRET, 86400000L, ISSUER);
+        jwtTokenProvider = new JwtTokenProvider(USER_SECRET, SERVICE_SECRET, 86400000L, ISSUER);
         driverService = new DriverService(driverProfileRepository, userRepository, jwtTokenProvider);
-        shipmentServiceProvider = new ServiceTokenProvider("shipment-service", SECRET, ISSUER, 300L);
+        shipmentServiceProvider = new ServiceTokenProvider("shipment-service", SERVICE_SECRET, ISSUER, 300L);
     }
 
     @Test
@@ -136,5 +139,27 @@ class DriverServiceServiceToServiceAuthTest {
         assertThatThrownBy(() -> driverService.getDriverOperationalMetrics("Bearer " + wrongAudienceToken))
                 .isInstanceOf(AccessDeniedException.class)
                 .hasMessageContaining("Invalid token audience: expected user-service");
+    }
+
+    @Test
+    @DisplayName("A service token signed with the user-token key is not accepted as a service caller")
+    void listDrivers_serviceTokenSignedWithUserKey_rejected() {
+        ServiceTokenProvider forged = new ServiceTokenProvider("shipment-service", USER_SECRET, ISSUER, 300L);
+        String token = forged.generateToken("user-service", Set.of("driver:read"));
+
+        assertThatThrownBy(() -> driverService.listDrivers("Bearer " + token, 0, 10, null))
+                .isInstanceOf(BadCredentialsException.class);
+    }
+
+    @Test
+    @DisplayName("A service token with service:call satisfies any required scope")
+    void listDrivers_serviceCallScope_allowed() {
+        String serviceToken = shipmentServiceProvider.generateToken("user-service", Set.of("service:call"));
+        when(driverProfileRepository.find(anyString(), any(Parameters.class))).thenReturn(panacheQuery);
+        when(panacheQuery.count()).thenReturn(0L);
+        when(panacheQuery.page(any(Page.class))).thenReturn(panacheQuery);
+        when(panacheQuery.list()).thenReturn(List.of());
+
+        assertThat(driverService.listDrivers("Bearer " + serviceToken, 0, 10, null).getContent()).isEmpty();
     }
 }

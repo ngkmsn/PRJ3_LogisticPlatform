@@ -27,6 +27,7 @@ sudo usermod -aG docker "$USER"   # log out and back in
 git clone https://github.com/ngkmsn/PRJ3_LogisticPlatform.git && cd PRJ3_LogisticPlatform
 cat > .env <<EOF
 JWT_SECRET=$(openssl rand -hex 32)
+SERVICE_JWT_SECRET=$(openssl rand -hex 32)
 POSTGRES_PASSWORD=$(openssl rand -hex 16)
 POSTGRES_PORT=127.0.0.1:5432
 REDIS_PORT=127.0.0.1:6379
@@ -40,8 +41,8 @@ EOF
 chmod 600 .env
 ```
 
-`.env` is git-ignored. Changing `JWT_SECRET` logs every user out. The same key signs the
-services' own tokens (user-service validates them with it), so there is no separate service key.
+`.env` is git-ignored. Changing `JWT_SECRET` logs every user out. `SERVICE_JWT_SECRET` signs
+only the tokens the services send each other; keep it different from `JWT_SECRET`.
 
 ## 3. Start
 
