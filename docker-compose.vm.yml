@@ -5,7 +5,7 @@
 #
 # Secrets come from a .env file next to the compose files (never committed); see
 # docs/deploy-vm.md. The repo's built-in JWT keys are public, so the VM must replace them.
-# Only Caddy (80/443) and the API gateway (8080) are published; every other port is bound to 127.0.0.1 through .env
+# Only Caddy (80/443) is published (set GATEWAY_PORT=127.0.0.1:8080 in .env); every other port is bound to 127.0.0.1 through .env
 # (POSTGRES_PORT=127.0.0.1:5432 and so on) and reached over an SSH tunnel when needed.
 # ------------------------------------------------------------------------------
 x-vm-secrets: &vm-secrets
