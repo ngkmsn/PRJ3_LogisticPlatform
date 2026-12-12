@@ -6,3 +6,8 @@
 	encode gzip
 	reverse_proxy web:80
 }
+
+# Anything else on plain HTTP (the bare IP, old links) goes to the HTTPS site.
+http:// {
+	redir https://{$SITE_ADDRESS}{uri} permanent
+}
