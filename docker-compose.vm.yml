@@ -1,0 +1,27 @@
+# ------------------------------------------------------------------------------
+# Overrides for running the stack on a public VM. Use together with the main file:
+#
+#   docker compose -f docker-compose.yml -f docker-compose.vm.yml --profile app up -d --build
+#
+# Secrets come from a .env file next to the compose files (never committed); see
+# docs/deploy-vm.md. The repo's built-in JWT keys are public, so the VM must replace them.
+# Only the API gateway is published; every other port is bound to 127.0.0.1 through .env
+# (POSTGRES_PORT=127.0.0.1:5432 and so on) and reached over an SSH tunnel when needed.
+# ------------------------------------------------------------------------------
+x-vm-secrets: &vm-secrets
+  SECURITY_JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET in .env}
+  JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET in .env}
+  SECURITY_JWT_SERVICE_SECRET: ${SERVICE_JWT_SECRET:?set SERVICE_JWT_SECRET in .env}
+  SERVICE_JWT_SECRET: ${SERVICE_JWT_SECRET:?set SERVICE_JWT_SECRET in .env}
+
+services:
+  user-service:
+    environment: *vm-secrets
+  order-service:
+    environment: *vm-secrets
+  shipment-service:
+    environment: *vm-secrets
+  notification-service:
+    environment: *vm-secrets
+  api-gateway:
+    environment: *vm-secrets
