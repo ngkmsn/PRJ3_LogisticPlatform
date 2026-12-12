@@ -1,14 +1,16 @@
 # Deploy the backend on a VM
 
 The whole backend (Postgres, Redis, Kafka, five services) runs on one Linux VM with Docker.
-Only the API gateway (port 8080) is reachable from the internet; the mobile app and the
-desktop app point at `http://<VM_IP>:8080`.
+Two ports are reachable from the internet: the dispatcher web app on port 80
+(`http://<VM_IP>`, ADMIN and DISPATCHER) and the API gateway on 8080 (`http://<VM_IP>:8080`,
+used by the mobile app and the desktop app). The web app reaches the API through its own
+nginx (`/api` is proxied), so it needs no server URL.
 
 ## 1. VM prerequisites
 
 - Ubuntu 22.04/24.04, x86-64 or ARM64, at least 4 GB RAM (8 GB+ recommended; the build
   runs Maven inside Docker) and 2 GB of swap.
-- Ingress for TCP 8080 open in the cloud firewall (Oracle Cloud: VCN security list) and in
+- Ingress for TCP 80 and 8080 open in the cloud firewall (Oracle Cloud: VCN security list) and in
   the VM firewall (`iptables`/`ufw`).
 - Docker Engine with the compose plugin:
 
