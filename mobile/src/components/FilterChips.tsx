@@ -1,5 +1,6 @@
 import { Pressable, ScrollView, StyleSheet, Text } from 'react-native'
-import { colors } from './ui'
+import * as Haptics from 'expo-haptics'
+import { color, font, radius, space } from '../theme/tokens'
 
 export interface ChipOption<T extends string> {
   value?: T
@@ -25,7 +26,10 @@ export function FilterChips<T extends string>({
             key={o.label}
             accessibilityRole="button"
             accessibilityState={{ selected: active }}
-            onPress={() => onChange(o.value)}
+            onPress={() => {
+              if (!active) void Haptics.selectionAsync().catch(() => undefined)
+              onChange(o.value)
+            }}
             style={[local.chip, active && local.chipActive]}
           >
             <Text style={[local.text, active && local.textActive]}>{o.label}</Text>
@@ -37,18 +41,18 @@ export function FilterChips<T extends string>({
 }
 
 const local = StyleSheet.create({
-  bar: { flexGrow: 0, flexShrink: 0, height: 58, backgroundColor: colors.bg },
-  content: { paddingHorizontal: 16, paddingVertical: 10, gap: 8, alignItems: 'center' },
+  bar: { flexGrow: 0, flexShrink: 0, height: 58, backgroundColor: color.bg },
+  content: { paddingHorizontal: space.lg, paddingVertical: 10, gap: space.sm, alignItems: 'center' },
   chip: {
-    height: 38,
+    height: 36,
     justifyContent: 'center',
     paddingHorizontal: 14,
-    borderRadius: 999,
+    borderRadius: radius.pill,
+    backgroundColor: color.card,
     borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.card,
+    borderColor: color.border,
   },
-  chipActive: { backgroundColor: colors.primary, borderColor: colors.primary },
-  text: { color: colors.text, fontSize: 14, lineHeight: 20, fontWeight: '500' },
-  textActive: { color: '#fff' },
+  chipActive: { backgroundColor: color.primary, borderColor: color.primary },
+  text: { color: color.text, fontSize: 14, lineHeight: 20, fontFamily: font.medium },
+  textActive: { color: '#FFFFFF', fontFamily: font.semibold },
 })

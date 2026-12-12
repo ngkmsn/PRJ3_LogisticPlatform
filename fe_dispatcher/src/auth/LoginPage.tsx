@@ -37,7 +37,7 @@ export function LoginPage() {
             <Icon name="route" size={20} />
           </div>
           <div>
-            <strong>RelayOps</strong>
+            <strong>HUSTgo</strong>
             <span>Logistics control</span>
           </div>
         </div>

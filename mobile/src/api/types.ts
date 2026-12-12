@@ -106,8 +106,28 @@ export interface DriverOrderDto {
   totalAmount: number
   status: AssignmentStatus
   assignedAt?: string | null
+  pickedUpAt?: string | null
+  deliveredAt?: string | null
+  failedAt?: string | null
+  failureReason?: string | null
   notes?: string | null
   createdAt: string
+}
+
+export type DeliveryOutcome = 'DELIVERED' | 'FAILED'
+
+/** One finished delivery attempt from `my-deliveries`; kept even after a failed order is reassigned. */
+export interface DriverDeliveryDto {
+  orderId: string
+  orderNumber: string
+  deliveryAddress: string
+  outcome: DeliveryOutcome
+  finishedAt: string
+  pickedUpAt?: string
+  totalAmount: number
+  /** Failure code, e.g. CUSTOMER_UNAVAILABLE (FAILED rows only). */
+  failureReason?: string
+  failureNotes?: string
 }
 
 export type Availability = 'AVAILABLE' | 'UNAVAILABLE'
@@ -126,4 +146,24 @@ export interface DriverProfileDto {
   vehiclePlate: string
   availability: Availability
   status: string
+}
+
+export interface RouteStep {
+  instruction: string
+  distanceMeters: number
+  durationSeconds: number
+  maneuver?: string | null
+}
+
+/** Route from the driver's last known position to the delivery address. */
+export interface OrderDirections {
+  distanceMeters: number
+  distanceKm: number
+  durationSeconds: number
+  durationMinutes: number
+  geometry: { latitude: number; longitude: number; valid?: boolean }[]
+  steps: RouteStep[]
+  provider?: string | null
+  /** True when no road route was found and the backend estimated a straight line. */
+  fallback?: boolean
 }

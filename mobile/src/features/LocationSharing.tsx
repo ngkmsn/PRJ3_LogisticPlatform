@@ -1,7 +1,11 @@
 import * as Location from 'expo-location'
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { ApiError } from '../api/client'
 import { sendLocation } from '../api/endpoints'
 import { heartbeatCoords, heartbeatDue } from './locationHeartbeat'
+
+/** Shown (muted, not red) while the first GPS fix is pending. */
+export const GPS_WAITING = 'Đang chờ tín hiệu GPS…'
 
 /** Minimum time between two GPS uploads, so a moving phone does not flood the gateway. */
 const SEND_EVERY_MS = 10_000
@@ -51,7 +55,7 @@ export function LocationSharingProvider({ children }: { children: ReactNode }) {
       setLastSentAt(new Date())
       setError(null)
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Could not send location')
+      setError(e instanceof ApiError ? e.message : 'Không gửi được vị trí')
     }
   }, [])
 
@@ -72,7 +76,7 @@ export function LocationSharingProvider({ children }: { children: ReactNode }) {
     try {
       const permission = await Location.requestForegroundPermissionsAsync()
       if (permission.status !== 'granted') {
-        setError('Location permission is needed to share your position with customers.')
+        setError('Cần quyền vị trí để chia sẻ vị trí của bạn với khách hàng.')
         return
       }
       setError(null)
@@ -97,10 +101,10 @@ export function LocationSharingProvider({ children }: { children: ReactNode }) {
         const current = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced })
         await upload(current.coords, true)
       } catch {
-        setError('Waiting for a GPS signal…')
+        setError(GPS_WAITING)
       }
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Could not start location sharing')
+      setError(e instanceof ApiError ? e.message : 'Không bật được chia sẻ vị trí')
     } finally {
       starting.current = false
     }

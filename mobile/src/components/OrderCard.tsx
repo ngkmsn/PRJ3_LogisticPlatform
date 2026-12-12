@@ -1,21 +1,66 @@
+import Ionicons from '@expo/vector-icons/Ionicons'
 import { router } from 'expo-router'
-import { Text, View } from 'react-native'
+import { StyleSheet, Text, View } from 'react-native'
 import type { OrderDto } from '../api/types'
-import { Card, formatDateTime, formatMoney, Muted, StatusBadge } from './ui'
+import { formatMoney, formatTime } from '../copy/vi'
+import { color, font, space } from '../theme/tokens'
+import { ProgressBar } from './ProgressBar'
+import { orderProgress } from './progress'
+import { Card, StatusBadge } from './ui'
 
-export function OrderCard({ order }: { order: OrderDto }) {
+/**
+ * Customer order card. The home variant ("Đơn đang giao") adds a progress bar and the driver line;
+ * the list variant shows recipient, total and creation time.
+ */
+export function OrderCard({
+  order,
+  variant = 'list',
+  driver,
+}: {
+  order: OrderDto
+  variant?: 'home' | 'list'
+  /** Home only: `{ name }` for a known driver, `{ text }` for a plain status line, null for nothing. */
+  driver?: { name: string } | { text: string } | null
+}) {
   return (
     <Card onPress={() => router.push(`/customer/order/${order.id}`)}>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: 6 }}>
-        <Text style={{ fontWeight: '700', fontSize: 15 }}>{order.orderNumber}</Text>
-        <StatusBadge status={order.status} />
+      <View style={local.top}>
+        <Text style={local.number}>#{order.orderNumber}</Text>
+        <StatusBadge status={order.status} kind="order" />
       </View>
-      <Text numberOfLines={2}>
-        To {order.recipientName} · {order.deliveryAddress}
+      <Text style={local.to} numberOfLines={2}>
+        → {order.deliveryAddress}
       </Text>
-      <Muted>
-        {formatMoney(order.totalAmount)} · {formatDateTime(order.createdAt)}
-      </Muted>
+      {variant === 'home' ? (
+        <>
+          <ProgressBar value={orderProgress(order.status)} />
+          {driver ? (
+            <View style={local.driverRow}>
+              <Ionicons name="bicycle-outline" size={16} color={color.muted} />
+              {'name' in driver ? (
+                <Text style={local.meta}>
+                  Tài xế <Text style={local.driverName}>{driver.name}</Text>
+                </Text>
+              ) : (
+                <Text style={local.meta}>{driver.text}</Text>
+              )}
+            </View>
+          ) : null}
+        </>
+      ) : (
+        <Text style={local.meta} numberOfLines={1}>
+          {order.recipientName} · {formatMoney(order.totalAmount)} · {formatTime(order.createdAt)}
+        </Text>
+      )}
     </Card>
   )
 }
+
+const local = StyleSheet.create({
+  top: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: space.sm },
+  number: { flexShrink: 1, fontSize: 13, fontFamily: font.medium, color: color.muted },
+  to: { fontSize: 15, fontFamily: font.semibold, color: color.text },
+  driverRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  meta: { fontSize: 13, fontFamily: font.regular, color: '#4A5263' },
+  driverName: { fontFamily: font.bold, color: color.text },
+})

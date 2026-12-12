@@ -126,6 +126,16 @@ public class ShipmentAssignmentResource {
         return assignmentController.getMyOrders(authHeader, page, size, status);
     }
 
+    @GET
+    @Path("/my-deliveries")
+    public Response getMyDeliveries(
+            @HeaderParam("Authorization") String authHeader,
+            @QueryParam("page") @DefaultValue("0") int page,
+            @QueryParam("size") @DefaultValue("20") int size,
+            @QueryParam("outcome") String outcome) {
+        return assignmentController.getMyDeliveries(authHeader, page, size, outcome);
+    }
+
     @jakarta.ws.rs.POST
     @Path("/{orderId}/pickup")
     public Response confirmPickup(
