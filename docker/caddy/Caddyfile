@@ -1,0 +1,8 @@
+# HTTPS entry point on the VM. SITE_ADDRESS comes from .env, e.g. 161-118-194-240.sslip.io;
+# Caddy then gets and renews a Let's Encrypt certificate and redirects HTTP to HTTPS.
+# The web container (nginx) serves the dispatcher app and forwards /api to the gateway,
+# so https://<site>/api is also the server address for the mobile app.
+{$SITE_ADDRESS::80} {
+	encode gzip
+	reverse_proxy web:80
+}
