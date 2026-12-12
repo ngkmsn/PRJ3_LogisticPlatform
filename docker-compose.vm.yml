@@ -24,7 +24,11 @@ services:
   notification-service:
     environment: *vm-secrets
   api-gateway:
-    environment: *vm-secrets
+    environment:
+      <<: *vm-secrets
+      # The browser sends Origin on same-origin POSTs; allow the public HTTPS site next to the
+      # repo defaults (localhost dev, the desktop app).
+      GATEWAY_CORS_ORIGINS: '/https?://(localhost|127\.0\.0\.1)(:[0-9]+)?/,app://dispatcher,https://${SITE_ADDRESS:-localhost}'
 
   # Dispatcher web app (ADMIN, DISPATCHER) behind Caddy; nginx proxies /api to the gateway.
   web:
