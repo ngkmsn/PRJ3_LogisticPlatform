@@ -9,6 +9,15 @@ export function normalizeServerUrl(raw: string): string {
   return url
 }
 
+/**
+ * True inside the packaged Electron app, which loads the SPA from app://dispatcher/ and has no
+ * same-origin API, so the user must pick the gateway. In a browser the page's own origin
+ * serves /api (nginx on the VM, the Vite proxy in dev), so there is nothing to choose.
+ */
+export function isDesktopShell(protocol: string = window.location.protocol): boolean {
+  return protocol === 'app:'
+}
+
 export function getServerUrl(): string {
   try {
     // An empty stored value means "use the default" (in Electron that is the gateway URL;

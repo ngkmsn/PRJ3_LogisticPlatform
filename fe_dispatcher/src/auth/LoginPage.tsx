@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { Navigate, useNavigate } from 'react-router-dom'
-import { getServerUrl } from '../api/config'
+import { getServerUrl, isDesktopShell } from '../api/config'
 import { Icon } from '../components/ui'
 import { useAuth } from './AuthContext'
 
@@ -9,7 +9,9 @@ export function LoginPage() {
   const navigate = useNavigate()
   const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
-  const [serverUrl, setServerUrlField] = useState(getServerUrl())
+  // Only the Electron app needs a gateway address; in a browser /api is same-origin.
+  const showServer = isDesktopShell()
+  const [serverUrl, setServerUrlField] = useState(showServer ? getServerUrl() : '')
   const [error, setError] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
 
@@ -64,14 +66,16 @@ export function LoginPage() {
             required
           />
         </label>
-        <label className="field">
-          <span>Server</span>
-          <input
-            value={serverUrl}
-            onChange={(e) => setServerUrlField(e.target.value)}
-            placeholder="http://localhost:8080"
-          />
-        </label>
+        {showServer && (
+          <label className="field">
+            <span>Server</span>
+            <input
+              value={serverUrl}
+              onChange={(e) => setServerUrlField(e.target.value)}
+              placeholder="http://localhost:8080"
+            />
+          </label>
+        )}
 
         {error && (
           <div className="form-error" role="alert">

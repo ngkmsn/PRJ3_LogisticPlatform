@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from '../App'
 import { apiFetch } from '../api/client'
 import { isDesktopRole } from './AuthContext'
+import { isDesktopShell } from '../api/config'
 
 function jsonResponse(status: number, body: unknown): Response {
   return new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })
@@ -38,6 +39,14 @@ describe('isDesktopRole', () => {
   })
 })
 
+describe('isDesktopShell', () => {
+  it('is true only inside the Electron app:// page', () => {
+    expect(isDesktopShell('app:')).toBe(true)
+    expect(isDesktopShell('http:')).toBe(false)
+    expect(isDesktopShell('https:')).toBe(false)
+  })
+})
+
 describe('login flow', () => {
   const fetchMock = vi.fn()
 
@@ -57,6 +66,19 @@ describe('login flow', () => {
   it('shows the login page when signed out', () => {
     render(<App />)
     expect(screen.getByRole('button', { name: /sign in/i })).toBeInTheDocument()
+  })
+
+  it('hides the server field in the browser and drops a stale stored server', async () => {
+    localStorage.setItem('serverUrl', 'http://old-host:8080')
+    fetchMock.mockImplementationOnce(async () => loginResponse('DISPATCHER'))
+    render(<App />)
+
+    expect(screen.queryByLabelText('Server')).toBeNull()
+    await submitLogin('dispatcher', 'Dispatcher@123')
+
+    expect(await screen.findByRole('button', { name: /sign out/i })).toBeInTheDocument()
+    expect(fetchMock.mock.calls[0][0]).toBe('/api/auth/login')
+    expect(localStorage.getItem('serverUrl') ?? '').toBe('')
   })
 
   it('refuses customer accounts without storing a token', async () => {
