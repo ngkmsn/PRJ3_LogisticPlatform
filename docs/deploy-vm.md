@@ -1,16 +1,18 @@
 # Deploy the backend on a VM
 
 The whole backend (Postgres, Redis, Kafka, five services) runs on one Linux VM with Docker.
-Two ports are reachable from the internet: the dispatcher web app on port 80
-(`http://<VM_IP>`, ADMIN and DISPATCHER) and the API gateway on 8080 (`http://<VM_IP>:8080`,
-used by the mobile app and the desktop app). The web app reaches the API through its own
-nginx (`/api` is proxied), so it needs no server URL.
+Caddy is the public entry point: `https://<SITE_ADDRESS>` serves the dispatcher web app
+(ADMIN, DISPATCHER) and `https://<SITE_ADDRESS>/api` the API, so the same address is the
+server for the mobile app. Caddy gets and renews a Let's Encrypt certificate by itself and
+redirects plain HTTP (including the bare IP) to the HTTPS site. Without a domain, use
+`<ip-with-dashes>.sslip.io`, e.g. `161-118-194-240.sslip.io`. The gateway's own port 8080
+stays published for older clients.
 
 ## 1. VM prerequisites
 
 - Ubuntu 22.04/24.04, x86-64 or ARM64, at least 4 GB RAM (8 GB+ recommended; the build
   runs Maven inside Docker) and 2 GB of swap.
-- Ingress for TCP 80 and 8080 open in the cloud firewall (Oracle Cloud: VCN security list) and in
+- Ingress for TCP 80, 443 and 8080 open in the cloud firewall (Oracle Cloud: VCN security list) and in
   the VM firewall (`iptables`/`ufw`).
 - Docker Engine with the compose plugin:
 
@@ -33,6 +35,7 @@ KAFKA_PORT=127.0.0.1:9092
 KAFKA_UI_PORT=127.0.0.1:8090
 MAILPIT_SMTP_PORT=127.0.0.1:1025
 MAILPIT_UI_PORT=127.0.0.1:8025
+SITE_ADDRESS=161-118-194-240.sslip.io
 EOF
 chmod 600 .env
 ```
@@ -45,6 +48,7 @@ chmod 600 .env
 docker compose -f docker-compose.yml -f docker-compose.vm.yml --profile app up -d --build
 docker compose ps        # wait until every service is healthy (a few minutes)
 curl -s http://localhost:8080/q/health | head
+curl -sI https://$(grep ^SITE_ADDRESS .env | cut -d= -f2)/ | head -1
 ```
 
 Demo accounts are seeded on first start (`admin`, `dispatcher`, `driver`, `customer`).
@@ -55,7 +59,11 @@ Change their passwords before sharing the address.
 ```bash
 git pull
 docker compose -f docker-compose.yml -f docker-compose.vm.yml --profile app up -d --build
+docker restart logistics-caddy   # only if docker/caddy/Caddyfile changed
 ```
+
+The Caddyfile is a single-file bind mount, so a `git pull` that replaces it is only seen
+after the container restarts.
 
 ## 5. Admin UIs (Kafka UI, Mailpit)
 
